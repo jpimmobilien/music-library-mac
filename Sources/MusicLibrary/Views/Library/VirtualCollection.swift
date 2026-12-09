@@ -65,8 +65,9 @@ struct VirtualGeometry {
 /// etwa alle halbe Bildschirmhöhe neu ausgewertet, nicht bei jedem Bild.
 @MainActor
 final class VirtualViewport: ObservableObject {
-    /// Zu zeichnender senkrechter Bereich (Container-Koordinaten).
-    @Published private(set) var renderRange: ClosedRange<CGFloat> = 0...1400
+    /// Zu zeichnender senkrechter Bereich (Container-Koordinaten). Anfangs etwa eine Fensterhöhe – der Puffer kommt
+    /// mit der ersten Meldung der Scrollfläche dazu (beim Bereichswechsel nicht mehr bauen als nötig).
+    @Published private(set) var renderRange: ClosedRange<CGFloat> = 0...1000
     /// Zuletzt sichtbarer Bereich (Container-Koordinaten, kann über den Container hinausragen).
     private(set) var visible: CGRect = .zero
     /// Ansicht im Container (für Umrechnungen in die Scrollfläche).
@@ -78,8 +79,11 @@ final class VirtualViewport: ObservableObject {
         guard rect.height > 0 else { return }
         visible = rect
         onVisibleChange?(rect)
-        let overscan = max(240, rect.height * 0.6)
-        let margin = overscan * 0.4
+        // Puffer ober- und unterhalb (gut eine Drittel-Fensterhöhe); neu ausgewertet wird, sobald der sichtbare
+        // Bereich die Hälfte des Puffers aufgebraucht hat. Dank `VirtualEntry` werden dabei nur neu hinzukommende
+        // Einträge aufgebaut.
+        let overscan = max(160, rect.height * 0.35)
+        let margin = overscan * 0.5
         let current = renderRange
         if rect.minY - margin >= current.lowerBound && rect.maxY + margin <= current.upperBound { return }
         let wanted = (rect.minY - overscan)...(rect.maxY + overscan)
@@ -198,6 +202,29 @@ struct VirtualPlaced<ID: Hashable>: Identifiable {
     let placed: VirtualLayout.Placed
 }
 
+/// Zähler je Auswertung der übergeordneten Ansicht (Daten, Auswahl, Wiedergabe …). Ändert er sich nicht – beim
+/// Scrollen –, baut `VirtualEntry` bereits sichtbare Einträge nicht neu auf.
+final class VirtualRevision {
+    private(set) var value = 0
+
+    func next() -> Int {
+        value &+= 1
+        return value
+    }
+}
+
+/// Ein Eintrag als vergleichbarer Wert: Gleiche Position und gleiche Auswertung der übergeordneten Ansicht → SwiftUI
+/// überspringt den Aufbau (wie ein Lazy-Container, der nur neu sichtbare Zeilen baut).
+struct VirtualEntry<Content: View>: View, Equatable {
+    let index: Int
+    let revision: Int
+    let content: (Int) -> Content
+
+    static func == (a: VirtualEntry, b: VirtualEntry) -> Bool { a.index == b.index && a.revision == b.revision }
+
+    var body: some View { content(index) }
+}
+
 /// Container: Gesamthöhe aus der Geometrie, gezeichnet werden nur die sichtbaren Einträge (absolut platziert).
 struct VirtualCollection<ID: Hashable, ItemView: View, HeaderView: View>: View {
     let geometry: VirtualGeometry
@@ -205,6 +232,8 @@ struct VirtualCollection<ID: Hashable, ItemView: View, HeaderView: View>: View {
     @ViewBuilder let item: (Int) -> ItemView
     @ViewBuilder let header: (Int) -> HeaderView
     @ObservedObject var viewport: VirtualViewport
+    /// Auswertung der übergeordneten Ansicht (`VirtualRevision.next()`).
+    var revision: Int = 0
 
     var body: some View {
         let layout = geometry.layout
@@ -232,7 +261,8 @@ struct VirtualCollection<ID: Hashable, ItemView: View, HeaderView: View>: View {
                             .frame(width: width, height: h, alignment: .top)
                             .position(x: width / 2, y: CGFloat(p.y) + h / 2)
                     case .item(let i):
-                        item(i)
+                        VirtualEntry(index: i, revision: revision, content: item)
+                            .equatable()
                             .frame(width: column, height: h)
                             .position(x: CGFloat(p.column) * pitch + column / 2, y: CGFloat(p.y) + h / 2)
                     }

@@ -154,3 +154,23 @@ Messlauf (`--benchmark`) zusätzlich: „Inhaltshöhe schwankt [pt]“ beim Durc
 zurück; Titel → „Album öffnen“ → zurück; Fenstergröße ändern, während das Album offen ist).
 
 Ergebnisse: siehe [STATUS.md](STATUS.md).
+
+## Prüfung von Hand (Checkliste, ca. 10 Minuten)
+
+Automatisch geprüft ist viel (siehe STATUS.md), **von Hand bedient wurde die App nicht** – diese Punkte lohnen
+einen kurzen Blick nach der Installation:
+
+1. **Alben** (Raster): weit nach unten scrollen → Album anklicken → Zurück (⌘[ oder Pfeil) → man steht wieder an
+   derselben Stelle. Dasselbe mit Interpreten, Genres und Playlists.
+2. **Titel**: weit scrollen → Rechtsklick auf einen Titel → „Album öffnen“ → oben auf „Titel“ → gleiche Stelle.
+3. Während ein Album offen ist, das **Fenster schmaler ziehen** → Zurück → der zuvor oberste Eintrag ist wieder oben.
+4. **Scroll-Balken**: Sortierung „Hinzugefügt“ wählen, zügig durch Titel und Alben scrollen – der Balken wandert
+   gleichmäßig und springt nicht. Am Balken ziehen: Inhalt folgt ohne Sprünge.
+5. **Auswahlrahmen**: auf freier Fläche einen Rahmen über mehrere Kacheln aufziehen, auch nach unten mitscrollen.
+6. Rechtsklick auf einen Titel → **„Von Zufallswiedergabe ausschließen“** → Symbol (durchgestrichenes Zufallszeichen)
+   erscheint, Meldung mit „Rückgängig“. Rechtsklick auf ein Album → „Album von Zufallswiedergabe ausschließen“ →
+   Symbol auf der Kachel, in der Albumansicht „Bei Zufallswiedergabe übergangen“.
+7. **„Mischen“** in Titel oder Alben → ausgeschlossene Titel kommen in der Warteschlange (rechte Seitenleiste) nicht
+   vor. Doppelklick auf einen ausgeschlossenen Titel spielt ihn trotzdem.
+8. **Cover**: Titel → „Informationen bearbeiten …“ → Reiter Cover → Bild hineinziehen oder „Ersetzen …“ → Sichern →
+   keine Fehlermeldung, Cover ist in der Datei (z. B. im Finder-Vorschaubild).

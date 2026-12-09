@@ -143,6 +143,7 @@ struct TrackListView: View {
     @StateObject private var marquee = MarqueeController<Int64>()
     /// 2.7: sichtbarer Bereich der virtualisierten Liste.
     @StateObject private var scrollViewport = VirtualViewport()
+    @State private var revisions = VirtualRevision()
 
     var body: some View {
         let generation = configureMarquee(layoutGeneration())
@@ -215,7 +216,7 @@ struct TrackListView: View {
                 LibrarySectionHeader(run: runs[s], countText: Formatting.tracks(runs[s].count), first: s == 0,
                                      gridSpacing: gridSpacing, reportsPosition: false)
             }
-        }, viewport: scrollViewport)
+        }, viewport: scrollViewport, revision: revisions.next())
         .marqueeContainer(marquee)
     }
 

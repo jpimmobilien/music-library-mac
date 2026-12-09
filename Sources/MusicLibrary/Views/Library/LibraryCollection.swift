@@ -86,6 +86,7 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
     @StateObject private var marquee = MarqueeController<String>()
     /// 2.7: sichtbarer Bereich der virtualisierten Ansicht.
     @StateObject private var scrollViewport = VirtualViewport()
+    @State private var revisions = VirtualRevision()
 
     var body: some View {
         let generation = configureMarquee(layoutGeneration())
@@ -135,7 +136,7 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
                 LibrarySectionHeader(run: runs[s], countText: countText(runs[s].count), first: s == 0,
                                      gridSpacing: gridSpacing, reportsPosition: false)
             }
-        }, viewport: scrollViewport)
+        }, viewport: scrollViewport, revision: revisions.next())
         .marqueeContainer(marquee)
     }
 
