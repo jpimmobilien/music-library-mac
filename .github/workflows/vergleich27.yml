@@ -1,0 +1,80 @@
+# Vorher-Nachher-Vergleich 2.6.0 ↔ 2.7.0 auf demselben Rechner (Zweig „vergleich-2.7“):
+# Beide Versionen werden mit denselben neuen Messpunkten gebaut (2.6.0 + scripts/vergleich/baseline-messung.patch,
+# nur der Messlauf ist ergänzt) und abwechselnd je zweimal gemessen:
+#   • „Inhaltshöhe schwankt [pt]“ beim Durchscrollen mit Sortierung „Hinzugefügt“ (springender Scroll-Balken)
+#   • „Scrollposition … Abweichung [pt]“ (Album öffnen und zurück, Titel → „Album öffnen“ → zurück)
+#   • Scrollschritte (Hauptthread-Zeit je Schritt)
+# Ergebnisse im Zweig „ci-vergleich-27-<rechner>“.
+name: Vergleich 2.6 ↔ 2.7
+
+on:
+  push:
+    branches: [vergleich-2.7]
+
+permissions:
+  contents: write
+
+jobs:
+  vergleich:
+    name: Vergleich (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: Apple Silicon · macOS 15
+            name: macos-15
+          - os: macos-26-intel
+            label: Intel · macOS 26
+            name: macos-26-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Werkzeuge
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+      - name: 2.7 bauen (nur eigene Architektur)
+        run: |
+          ARCHS=$(uname -m) scripts/build_app.sh > build-new.log 2>&1 || (tail -60 build-new.log; exit 1)
+          mv "build/Music Library.app" new.app
+      - name: 2.6.0 mit denselben Messpunkten bauen
+        run: |
+          git worktree add ../alt 4500f7e
+          cd ../alt
+          git apply "$GITHUB_WORKSPACE/scripts/vergleich/baseline-messung.patch"
+          VERSION=2.6.0 ARCHS=$(uname -m) scripts/build_app.sh > "$GITHUB_WORKSPACE/build-old.log" 2>&1 || (tail -60 "$GITHUB_WORKSPACE/build-old.log"; exit 1)
+          mv "build/Music Library.app" "$GITHUB_WORKSPACE/old.app"
+      - name: Messläufe (abwechselnd, je zweimal)
+        continue-on-error: true
+        run: |
+          mkdir -p vergleich
+          run() {
+            local name="$1" app="$2"
+            mkdir -p "vergleich/$name"
+            env ML_IGNORE_REDUCE_MOTION=1 ML_BENCH_QUICK=1 perl -e 'alarm shift; exec @ARGV' 1500 "$app/Contents/MacOS/MusicLibrary" --benchmark "$PWD/vergleich/$name" --tracks 10000 > "vergleich/$name/run.log" 2>&1 || true
+            echo "== $name"
+            grep -E "Inhaltshöhe|Scrollposition|Scrollschritt|Bereich wechseln" "vergleich/$name/benchmark.txt" || tail -8 "vergleich/$name/run.log"
+          }
+          for round in 1 2; do
+            run "2.6-$round" old.app
+            run "2.7-$round" new.app
+          done
+      - name: Ergebnisse in Zweig „ci-vergleich-27-${{ matrix.name }}“
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cp -R vergleich out/ 2>/dev/null || true
+          cp build-new.log build-old.log out/ 2>/dev/null || true
+          cd out
+          git init -q -b "ci-vergleich-27-${{ matrix.name }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Vergleich 2.6 ↔ 2.7 (${{ matrix.label }})" || true
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "ci-vergleich-27-${{ matrix.name }}"
