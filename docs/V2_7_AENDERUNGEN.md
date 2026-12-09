@@ -57,8 +57,11 @@ Einträge sind stabil.
 (`MLCore/Library/VirtualLayout.swift`):
 - Lage jedes Eintrags und jeder Überschrift steht vorab fest → **konstante Gesamthöhe**, korrekte Größe und Lage
   des Scroll-Balkens, keine Sprünge.
-- Gezeichnet wird nur, was sichtbar ist (plus etwa eine halbe Bildschirmhöhe Puffer); neu ausgewertet wird der
-  Container beim Scrollen nur etwa alle halbe Bildschirmhöhe.
+- Gezeichnet wird nur, was sichtbar ist (plus etwa eine Drittel-Bildschirmhöhe Puffer); neu ausgewertet wird der
+  Container beim Scrollen nur etwa alle Sechstel-Bildschirmhöhe – und dabei werden nur die neu sichtbaren Einträge
+  aufgebaut. Die Liste darüber (Titel-, Albenliste) wird beim Scrollen gar nicht neu ausgewertet.
+- Die Abschnittsanzeige („Hinzugefügt“, Jahr) beobachtet nur noch die kleine Kapsel. Bis 2.6 wurde bei jedem
+  Abschnittswechsel beim Scrollen das ganze Gerüst samt Liste neu ausgewertet.
 - Jede Aktualisierung kostet nur so viel, wie sichtbar ist; die Einträge der Titelliste werden im Hintergrund
   gebildet; teure Vergleiche über alle Einträge laufen nur noch, wenn eine Auswahl besteht.
 - Auswahlrahmen und Abschnittsanzeige rechnen mit derselben Geometrie (kein `GeometryReader` je Zeile mehr) – der
@@ -148,6 +151,8 @@ Datei: `MLTags/TagFile.swift`.
 | `Tests/MLStoreTests/ShuffleExclusionStoreTests.swift` | Speichern, Aufheben, dauerhaft nach Neustart, bleibt bei neu Einlesen/Metadaten/Verschieben, Löschen, **Upgrade von 2.6 mit Sicherung**, neue Datenbank ohne Sicherung |
 | `Tests/MLCoreTests/VirtualLayoutTests.swift` | Geometrie: Listen, Raster, Abschnitte, Durchscrollen von 10.000 Einträgen (jeder Eintrag an der berechneten Stelle, Gesamthöhe konstant), erster sichtbarer Eintrag |
 | `Tests/MusicLibraryTests/V27AppTests.swift` | Zusammenspiel App-Modell ↔ Player ↔ Warteschlange (Demo-Modus), Kennzeichnung, Meldungen, feste Höhen, Auswahlrahmen-Geometrie |
+| `scripts/upgrade_test.sh` (Abnahme) | zusätzlich: Sicherung `Library-vor-2.7.sqlite` = Stand der alten Version; Ausschlüsse (ein Titel, ein Album) überstehen Neustart und den Rückweg zur alten Version |
+| Vorschaubilder | neu: `60-zufall-ausgeschlossen-*` (Titelliste, Detailliste, Alben-Raster, Alben-Liste, Albumansicht) |
 
 Messlauf (`--benchmark`) zusätzlich: „Inhaltshöhe schwankt [pt]“ beim Durchscrollen mit Sortierung „Hinzugefügt“
 (Titel-Liste und -Raster, Alben-Raster, -Liste, -Detailliste) und „Scrollposition … Abweichung [pt]“ (Album öffnen und

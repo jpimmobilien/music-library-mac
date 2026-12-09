@@ -30,6 +30,8 @@ final class LibrarySectionTracker: ObservableObject {
     private var titles: [String] = []
     private var order: [String: Int] = [:]
     private var positions: [String: CGFloat] = [:]
+    /// Noch nicht übernommener Abschnitt (`setDeferred`); `.some(nil)` = kein Abschnitt.
+    private var deferredTitle: String??
 
     func setRuns(_ runs: [LibrarySectionRun]) {
         let newIds = runs.map(\.id)
@@ -78,7 +80,21 @@ final class LibrarySectionTracker: ObservableObject {
 
     /// 2.7: Abschnitt direkt setzen (virtualisierte Container berechnen ihn aus ihrer Geometrie).
     func setDirect(_ title: String?) {
+        deferredTitle = nil
         set(title)
+    }
+
+    /// 2.7: wie `setDirect`, aber erst im nächsten Durchgang der Ereignisschleife (beim Scrollen: nach dem Zeichnen
+    /// des Schritts); mehrere Aufrufe davor ergeben eine Änderung.
+    func setDeferred(_ title: String?) {
+        let pending = deferredTitle != nil
+        deferredTitle = .some(title)
+        guard !pending else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let value = self.deferredTitle else { return }
+            self.deferredTitle = nil
+            self.set(value)
+        }
     }
 }
 
