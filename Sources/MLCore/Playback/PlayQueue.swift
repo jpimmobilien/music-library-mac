@@ -21,6 +21,13 @@ import Foundation
 /// - **Laufenden Eintrag entfernen:** der nächste verbleibende Eintrag der bisherigen Abspielfolge wird
 ///   der laufende (mit „Quelle wiederholen“ ringsum). Gibt es keinen, wird der erste Eintrag der
 ///   Abspielfolge der laufende und die Wiedergabe soll anhalten.
+///
+/// **Ausschluss von der Zufallswiedergabe (2.7):** `shuffleExcluded` enthält Titel, die bei Zufall nicht
+/// ausgewählt werden. Sie bleiben Teil der Warteschlange (ohne Zufall spielen sie wie gewohnt), stehen in der
+/// Zufallsreihenfolge aber hinter `shufflePlayableCount` – die Abspielfolge endet davor. Bereits gespielte
+/// Einträge und der laufende bleiben unberührt (kein Abbruch). Von Hand gewählte Einträge (angeklickter
+/// Starttitel, „Als Nächstes“, „Zur Warteschlange“, Klick in der Warteschlange) stehen in `pinnedItemIDs` und
+/// spielen immer. Ändern sich die Ausschlüsse, ordnet `reapplyShuffleExclusions` nur die noch kommende Folge neu.
 public struct PlayQueue: Hashable, Sendable {
 
     public struct Item: Hashable, Codable, Sendable, Identifiable {
@@ -82,6 +89,15 @@ public struct PlayQueue: Hashable, Sendable {
     public var source: PlaybackSource?
     private var nextItemID: Int64 = 1
 
+    /// 2.7: Titel (`uid`), die die Zufallswiedergabe nicht auswählt. Wird nicht gespeichert – der Player setzt
+    /// die aktuellen Ausschlüsse nach dem Start und bei jeder Änderung (`reapplyShuffleExclusions`).
+    public private(set) var shuffleExcluded: Set<Int64> = []
+    /// 2.7: Bei Zufall die Anzahl der Einträge am Anfang von `shuffleOrder`, die die Abspielfolge bilden; dahinter
+    /// liegen die ausgeschlossenen Einträge, die in diesem Durchgang nicht gespielt werden.
+    public private(set) var shufflePlayableCount = 0
+    /// 2.7: Von Hand gewählte Einträge – spielen auch bei Zufall, wenn ihr Titel ausgeschlossen ist.
+    public private(set) var pinnedItemIDs: Set<Int64> = []
+
     public init() {}
 
     // MARK: - Abfragen
@@ -92,8 +108,22 @@ public struct PlayQueue: Hashable, Sendable {
     public var current: Item? { currentIndex.map { items[$0] } }
     public var currentTrackUid: Int64? { current?.trackUid }
 
-    /// Listenpositionen in Abspielreihenfolge.
-    public var playOrder: [Int] { shuffleEnabled ? shuffleOrder.order : Array(items.indices) }
+    /// Listenpositionen in Abspielreihenfolge (bei Zufall ohne die ausgeschlossenen Einträge am Ende).
+    public var playOrder: [Int] {
+        guard shuffleEnabled else { return Array(items.indices) }
+        let order = shuffleOrder.order
+        let n = min(max(shufflePlayableCount, 0), order.count)
+        return n == order.count ? order : Array(order[0..<n])
+    }
+
+    /// 2.7: Ist der Titel bei Zufall wählbar (nicht ausgeschlossen oder von Hand gewählt)?
+    public func isShuffleEligible(listIndex i: Int) -> Bool {
+        guard items.indices.contains(i) else { return false }
+        return pinnedItemIDs.contains(items[i].id) || !shuffleExcluded.contains(items[i].trackUid)
+    }
+
+    /// 2.7: Einträge, die die Zufallswiedergabe in diesem Durchgang wegen eines Ausschlusses überspringt.
+    public var shuffleSkippedCount: Int { shuffleEnabled ? max(0, items.count - playOrder.count) : 0 }
 
     /// Einträge in Abspielreihenfolge.
     public var itemsInPlayOrder: [Item] { playOrder.map { items[$0] } }
@@ -103,7 +133,9 @@ public struct PlayQueue: Hashable, Sendable {
 
     public func playPosition(ofListIndex index: Int) -> Int? {
         guard items.indices.contains(index) else { return nil }
-        return shuffleEnabled ? shuffleOrder.playPosition(of: index) : index
+        guard shuffleEnabled else { return index }
+        guard let p = shuffleOrder.playPosition(of: index), p < min(shufflePlayableCount, shuffleOrder.length) else { return nil }
+        return p
     }
 
     public func listIndex(ofItemID id: Int64) -> Int? { items.firstIndex { $0.id == id } }
@@ -138,18 +170,24 @@ public struct PlayQueue: Hashable, Sendable {
     /// Wiederholungsmodus fürs Blättern: „Titel wiederholen“ zählt wie „aus“ (wie Media3).
     private var navigationRepeat: RepeatSetting { repeatMode == .one ? .off : repeatMode }
 
+    /// Länge der Abspielfolge (ohne eine Kopie von `playOrder` anzulegen – wird oft abgefragt).
+    private var playCount: Int { shuffleEnabled ? min(max(shufflePlayableCount, 0), shuffleOrder.length) : items.count }
+
+    /// Listenposition an Stelle `k` der Abspielfolge (`k < playCount`).
+    private func listIndex(atPlayPosition k: Int) -> Int { shuffleEnabled ? shuffleOrder.order[k] : k }
+
     private func nextListIndex(after index: Int, repeat mode: RepeatSetting) -> Int? {
         guard let p = playPosition(ofListIndex: index) else { return nil }
-        let order = playOrder
-        if p + 1 < order.count { return order[p + 1] }
-        return mode == .all ? order.first : nil
+        let n = playCount
+        if p + 1 < n { return listIndex(atPlayPosition: p + 1) }
+        return mode == .all && n > 0 ? listIndex(atPlayPosition: 0) : nil
     }
 
     private func previousListIndex(before index: Int, repeat mode: RepeatSetting) -> Int? {
         guard let p = playPosition(ofListIndex: index) else { return nil }
-        let order = playOrder
-        if p - 1 >= 0 { return order[p - 1] }
-        return mode == .all ? order.last : nil
+        let n = playCount
+        if p - 1 >= 0 { return listIndex(atPlayPosition: p - 1) }
+        return mode == .all && n > 0 ? listIndex(atPlayPosition: n - 1) : nil
     }
 
     public var hasNext: Bool { currentIndex.flatMap { nextListIndex(after: $0, repeat: navigationRepeat) } != nil }
@@ -170,6 +208,8 @@ public struct PlayQueue: Hashable, Sendable {
         case .keep: break
         }
         items = makeItems(trackUids)
+        pinnedItemIDs = []
+        shufflePlayableCount = items.count
         guard !items.isEmpty else {
             currentIndex = nil
             shuffleOrder = .empty
@@ -178,7 +218,16 @@ public struct PlayQueue: Hashable, Sendable {
         let start = startIndex.map { min(max($0, 0), items.count - 1) }
         if shuffleEnabled {
             shuffleOrder = StartFirstShuffleOrder(length: items.count, first: start, using: &random)
-            currentIndex = shuffleOrder.firstIndex
+            if let start {
+                // angeklickter Titel: spielt auch, wenn er von der Zufallswiedergabe ausgeschlossen ist
+                pinnedItemIDs = [items[start].id]
+                currentIndex = start
+                partitionShuffle(firstUpcoming: 1, using: &random)
+            } else {
+                // zufälliger Anfang: nur zulässige Titel (gibt es keinen, bleibt `current` leer)
+                partitionShuffle(firstUpcoming: 0, using: &random)
+                currentIndex = playOrder.first
+            }
         } else {
             shuffleOrder = .empty
             currentIndex = start ?? 0
@@ -205,6 +254,8 @@ public struct PlayQueue: Hashable, Sendable {
         currentIndex = nil
         albumGroups = nil
         shuffleOrder = .empty
+        shufflePlayableCount = 0
+        pinnedItemIDs = []
         source = nil
     }
 
@@ -231,12 +282,11 @@ public struct PlayQueue: Hashable, Sendable {
     public mutating func advanceAfterCompletion() -> AdvanceResult {
         guard let i = currentIndex, let p = playPosition(ofListIndex: i) else { return .none }
         if repeatMode == .one { return .repeatCurrent }
-        let order = playOrder
-        if p + 1 < order.count {
-            currentIndex = order[p + 1]
+        if p + 1 < playCount {
+            currentIndex = listIndex(atPlayPosition: p + 1)
             return .advanced(wrapped: false)
         }
-        if repeatMode == .all, order.first != nil {
+        if repeatMode == .all, playCount > 0 {
             if shuffleEnabled && items.count > 1 {
                 // Neuer Durchgang neu gemischt, ohne den gerade gespielten Titel bzw. das Album direkt zu wiederholen
                 var rng = SystemRandomNumberGenerator()
@@ -246,9 +296,22 @@ public struct PlayQueue: Hashable, Sendable {
                 } else {
                     next = ShuffleLogic.nextCycle(length: items.count, lastPlayed: i, using: &rng)
                 }
-                if let o = StartFirstShuffleOrder(order: next) { shuffleOrder = o }
+                if let o = StartFirstShuffleOrder(order: next) {
+                    let previousOrder = shuffleOrder
+                    let previousCount = shufflePlayableCount
+                    shuffleOrder = o
+                    shufflePlayableCount = items.count
+                    // auch der neue Durchgang nur aus zulässigen Titeln
+                    partitionShuffle(firstUpcoming: 0, using: &rng)
+                    if shufflePlayableCount == 0 {
+                        shuffleOrder = previousOrder
+                        shufflePlayableCount = previousCount
+                        return .endOfQueue
+                    }
+                }
             }
-            currentIndex = playOrder.first
+            guard let first = playOrder.first else { return .endOfQueue }
+            currentIndex = first
             return .advanced(wrapped: true)
         }
         return .endOfQueue
@@ -264,6 +327,18 @@ public struct PlayQueue: Hashable, Sendable {
     @discardableResult
     public mutating func jump(toItemID id: Int64) -> Bool {
         guard let index = listIndex(ofItemID: id) else { return false }
+        pinnedItemIDs.insert(id)
+        if shuffleEnabled, playPosition(ofListIndex: index) == nil, let full = shuffleOrder.playPosition(of: index) {
+            // von Hand gewählter, ausgeschlossener Eintrag: direkt hinter den laufenden holen (spielt immer)
+            var order = shuffleOrder.order
+            let at = currentPlayPosition.map { $0 + 1 } ?? 0
+            order.remove(at: full)
+            order.insert(index, at: min(at, order.count))
+            if let o = StartFirstShuffleOrder(order: order) {
+                shuffleOrder = o
+                shufflePlayableCount = min(shufflePlayableCount + 1, items.count)
+            }
+        }
         currentIndex = index
         return true
     }
@@ -275,12 +350,15 @@ public struct PlayQueue: Hashable, Sendable {
     public mutating func setShuffle<R: RandomNumberGenerator>(_ enabled: Bool, using random: inout R) {
         guard enabled != shuffleEnabled else { return }
         shuffleEnabled = enabled
+        shufflePlayableCount = items.count
         if enabled, let groups = albumGroups, groups.count == items.count,
            let o = StartFirstShuffleOrder(order: AlbumShuffle.order(groups: groups, current: currentIndex, using: &random)) {
             shuffleOrder = o
-            return
+        } else {
+            shuffleOrder = enabled ? StartFirstShuffleOrder(length: items.count, first: currentIndex, using: &random) : .empty
         }
-        shuffleOrder = enabled ? StartFirstShuffleOrder(length: items.count, first: currentIndex, using: &random) : .empty
+        // Der laufende Titel spielt weiter; die kommende Folge enthält nur zulässige Titel.
+        if enabled { partitionShuffle(firstUpcoming: firstUpcomingPosition, using: &random) }
     }
 
     /// v2.1: Warteschlange aus Alben (in der Reihenfolge der Ansicht) bilden. Mit `shuffle` werden die Alben
@@ -299,6 +377,8 @@ public struct PlayQueue: Hashable, Sendable {
         items = makeItems(flat)
         albumGroups = items.isEmpty ? nil : groups
         shuffleEnabled = shuffle
+        pinnedItemIDs = []
+        shufflePlayableCount = items.count
         guard !items.isEmpty else {
             currentIndex = nil
             shuffleOrder = .empty
@@ -308,7 +388,14 @@ public struct PlayQueue: Hashable, Sendable {
         if shuffle {
             let order = AlbumShuffle.order(groups: groups, current: cur, using: &random)
             shuffleOrder = StartFirstShuffleOrder(order: order) ?? .empty
-            currentIndex = cur ?? order.first
+            if let cur {
+                // laufender Titel spielt weiter, die kommenden Alben/Titel nur, soweit zulässig
+                currentIndex = cur
+                partitionShuffle(firstUpcoming: firstUpcomingPosition, using: &random)
+            } else {
+                partitionShuffle(firstUpcoming: 0, using: &random)
+                currentIndex = playOrder.first
+            }
         } else {
             shuffleOrder = .empty
             currentIndex = cur ?? 0
@@ -340,7 +427,14 @@ public struct PlayQueue: Hashable, Sendable {
         let at = current + 1
         albumGroups = nil
         items.insert(contentsOf: new, at: at)
-        if shuffleEnabled { shuffleOrder = shuffleOrder.inserting(at: at, count: new.count) }
+        if shuffleEnabled {
+            // landen direkt hinter dem laufenden Eintrag – also in der Abspielfolge
+            shuffleOrder = shuffleOrder.inserting(at: at, count: new.count)
+            shufflePlayableCount = min(shufflePlayableCount + new.count, items.count)
+        } else {
+            shufflePlayableCount = items.count
+        }
+        pinnedItemIDs.formUnion(new.map(\.id))
         return new
     }
 
@@ -351,8 +445,19 @@ public struct PlayQueue: Hashable, Sendable {
         let new = makeItems(trackUids)
         guard currentIndex != nil else { return startWith(new) }
         albumGroups = nil
+        let first = items.count
         items.append(contentsOf: new)
-        if shuffleEnabled { shuffleOrder = shuffleOrder.appending(count: new.count) }
+        if shuffleEnabled {
+            // ans Ende der Abspielfolge – vor die ausgeschlossenen Einträge
+            var order = shuffleOrder.order
+            let playable = min(max(shufflePlayableCount, 0), order.count)
+            order.insert(contentsOf: first..<(first + new.count), at: playable)
+            shuffleOrder = StartFirstShuffleOrder(order: order) ?? shuffleOrder.appending(count: new.count)
+            shufflePlayableCount = playable + new.count
+        } else {
+            shufflePlayableCount = items.count
+        }
+        pinnedItemIDs.formUnion(new.map(\.id))
         return new
     }
 
@@ -361,6 +466,8 @@ public struct PlayQueue: Hashable, Sendable {
         items = new
         currentIndex = 0
         shuffleOrder = shuffleEnabled ? StartFirstShuffleOrder(order: Array(new.indices))! : .empty
+        shufflePlayableCount = new.count
+        pinnedItemIDs = Set(new.map(\.id))
         return new
     }
 
@@ -388,6 +495,8 @@ public struct PlayQueue: Hashable, Sendable {
             albumGroups = groups.enumerated().filter { !removed[$0.offset] }.map(\.element)
         }
         let oldOrder = playOrder
+        let oldFull = shuffleEnabled ? shuffleOrder.order : []
+        let oldPlayable = min(max(shufflePlayableCount, 0), oldFull.count)
         let oldCurrent = currentIndex
 
         // Neue Listenpositionen der verbleibenden Einträge
@@ -402,10 +511,22 @@ public struct PlayQueue: Hashable, Sendable {
             currentIndex = nil
             albumGroups = nil
             shuffleOrder = .empty
+            shufflePlayableCount = 0
+            pinnedItemIDs = []
             return .emptied
         }
+        if !pinnedItemIDs.isEmpty {
+            let keptIDs = Set(kept.map(\.id))
+            pinnedItemIDs = pinnedItemIDs.intersection(keptIDs)
+        }
         if shuffleEnabled {
-            shuffleOrder = StartFirstShuffleOrder(order: oldOrder.filter { !removed[$0] }.map { newIndex[$0] })!
+            // Abspielfolge und ausgeschlossener Teil getrennt kürzen (die Grenze wandert mit)
+            let head = oldFull[0..<oldPlayable].filter { !removed[$0] }.map { newIndex[$0] }
+            let tail = oldFull[oldPlayable...].filter { !removed[$0] }.map { newIndex[$0] }
+            shuffleOrder = StartFirstShuffleOrder(order: head + tail)!
+            shufflePlayableCount = head.count
+        } else {
+            shufflePlayableCount = kept.count
         }
         guard let oldCurrent else {
             currentIndex = playOrder.first
@@ -416,7 +537,10 @@ public struct PlayQueue: Hashable, Sendable {
             return .unchanged
         }
         // Laufender Eintrag entfernt: nächster verbleibender der bisherigen Abspielfolge.
-        let p = oldOrder.firstIndex(of: oldCurrent)!
+        guard let p = oldOrder.firstIndex(of: oldCurrent) else {
+            currentIndex = playOrder.first
+            return .changed(continuePlayback: false)
+        }
         let n = oldOrder.count
         let steps = repeatMode == .all ? n - 1 : n - 1 - p
         if steps > 0 {
@@ -438,7 +562,7 @@ public struct PlayQueue: Hashable, Sendable {
     @discardableResult
     public mutating func moveUpNext(from: Int, to: Int) -> Bool {
         guard let p = currentPlayPosition else { return false }
-        let upCount = items.count - p - 1
+        let upCount = playOrder.count - p - 1
         guard from >= 0, from < upCount, to >= 0, to < upCount else { return false }
         return movePlayPosition(from: p + 1 + from, to: p + 1 + to)
     }
@@ -448,7 +572,9 @@ public struct PlayQueue: Hashable, Sendable {
     /// bleibt der laufende.
     @discardableResult
     public mutating func movePlayPosition(from: Int, to: Int) -> Bool {
-        guard items.indices.contains(from), items.indices.contains(to) else { return false }
+        // nur innerhalb der Abspielfolge (ausgeschlossene Einträge dahinter bleiben, wo sie sind)
+        let playable = playOrder.count
+        guard items.indices.contains(from), items.indices.contains(to), from < playable, to < playable else { return false }
         if from == to { return true }
         albumGroups = nil
         if shuffleEnabled {
@@ -459,6 +585,82 @@ public struct PlayQueue: Hashable, Sendable {
             if let currentID { currentIndex = listIndex(ofItemID: currentID) }
         }
         return true
+    }
+
+    // MARK: - Ausschluss von der Zufallswiedergabe (2.7)
+
+    /// Übernimmt die aktuellen Ausschlüsse (Titel-`uid`s). Bei Zufall wird nur die noch kommende Folge neu
+    /// geordnet: neu ausgeschlossene Titel fallen heraus, wieder aufgenommene werden an zufälliger Stelle
+    /// eingemischt (bei Zufall nach Alben zu ihrem Album). Gespielte Einträge und der laufende bleiben, wie sie
+    /// sind – die Wiedergabe bricht nicht ab.
+    public mutating func reapplyShuffleExclusions<R: RandomNumberGenerator>(_ excluded: Set<Int64>, using random: inout R) {
+        shuffleExcluded = excluded
+        guard shuffleEnabled, !items.isEmpty else { return }
+        partitionShuffle(firstUpcoming: firstUpcomingPosition, using: &random)
+    }
+
+    public mutating func reapplyShuffleExclusions(_ excluded: Set<Int64>) {
+        var rng = SystemRandomNumberGenerator()
+        reapplyShuffleExclusions(excluded, using: &rng)
+    }
+
+    /// Kann eine Zufallswiedergabe dieser Titel ohne angeklickten Starttitel überhaupt beginnen?
+    public static func hasShuffleCandidates(_ trackUids: [Int64], excluded: Set<Int64>) -> Bool {
+        excluded.isEmpty ? !trackUids.isEmpty : trackUids.contains { !excluded.contains($0) }
+    }
+
+    /// Erste Stelle der Zufallsreihenfolge nach dem laufenden Eintrag (0 ohne laufenden Eintrag).
+    private var firstUpcomingPosition: Int {
+        guard let cur = currentIndex, let p = shuffleOrder.playPosition(of: cur) else { return 0 }
+        return p + 1
+    }
+
+    private var validAlbumGroups: [Int]? {
+        guard let groups = albumGroups, groups.count == items.count else { return nil }
+        return groups
+    }
+
+    /// Teilt die Zufallsreihenfolge ab Stelle `firstUpcoming` (davor: gespielt bzw. laufend – bleibt unverändert)
+    /// in zulässige Einträge (bisherige Reihenfolge) und ausgeschlossene (ans Ende, außerhalb der Abspielfolge).
+    /// Zulässige Einträge aus dem bisher ausgeschlossenen Teil werden eingemischt. Ohne Ausschlüsse ändert sich
+    /// nichts (und es wird keine Zufallszahl verbraucht).
+    private mutating func partitionShuffle<R: RandomNumberGenerator>(firstUpcoming: Int, using random: inout R) {
+        let order = shuffleOrder.order
+        let n = order.count
+        guard shuffleEnabled, n > 0, n == items.count else {
+            shufflePlayableCount = items.count
+            return
+        }
+        let start = min(max(firstUpcoming, 0), n)
+        let headEnd = min(max(shufflePlayableCount, start), n)
+        var keep: [Int] = []
+        var tail: [Int] = []
+        keep.reserveCapacity(headEnd - start)
+        for k in start..<headEnd {
+            let i = order[k]
+            if isShuffleEligible(listIndex: i) { keep.append(i) } else { tail.append(i) }
+        }
+        var revived: [Int] = []
+        for k in headEnd..<n {
+            let i = order[k]
+            if isShuffleEligible(listIndex: i) { revived.append(i) } else { tail.append(i) }
+        }
+        if let groups = validAlbumGroups, let c = currentIndex, !revived.isEmpty {
+            // Zufall nach Alben: Titel des laufenden Albums vor dem laufenden Titel gelten als gespielt
+            let early = revived.filter { groups[$0] == groups[c] && $0 < c }
+            if !early.isEmpty {
+                revived.removeAll { groups[$0] == groups[c] && $0 < c }
+                tail.append(contentsOf: early)
+            }
+        }
+        if !revived.isEmpty {
+            let currentGroup = currentIndex.flatMap { c in validAlbumGroups.map { $0[c] } }
+            keep = ShuffleLogic.mixIn(revived, into: keep, groups: validAlbumGroups, currentGroup: currentGroup, using: &random)
+        }
+        if let o = StartFirstShuffleOrder(order: Array(order[0..<start]) + keep + tail) {
+            shuffleOrder = o
+            shufflePlayableCount = start + keep.count
+        }
     }
 
     // MARK: - Intern
@@ -479,6 +681,8 @@ public struct PlayQueue: Hashable, Sendable {
 extension PlayQueue: Codable {
     private enum CodingKeys: String, CodingKey {
         case items, currentIndex, shuffleEnabled, shuffleOrder, repeatMode, source, nextItemID, albumGroups
+        /// 2.7 (ältere Stände lesen sie nicht und kommen ohne sie aus)
+        case shufflePlayable, pinned
     }
 
     /// Tolerantes Lesen: fehlerhafte Angaben werden korrigiert statt die ganze Warteschlange zu verwerfen.
@@ -522,6 +726,20 @@ extension PlayQueue: Codable {
         }
         let groups = (try? c.decodeIfPresent([Int].self, forKey: .albumGroups)) ?? nil
         albumGroups = (groups?.count == items.count && !items.isEmpty) ? groups : nil
+        let pinned = ((try? c.decodeIfPresent([Int64].self, forKey: .pinned)) ?? nil) ?? []
+        pinnedItemIDs = Set(pinned).intersection(Set(items.map(\.id)))
+        let playable = ((try? c.decodeIfPresent(Int.self, forKey: .shufflePlayable)) ?? nil) ?? items.count
+        shufflePlayableCount = shuffleEnabled ? min(max(playable, 0), items.count) : items.count
+        // Der laufende Eintrag muss in der Abspielfolge liegen (sonst wäre er nicht erreichbar).
+        if shuffleEnabled, let cur = currentIndex, let p = shuffleOrder.playPosition(of: cur), p >= shufflePlayableCount {
+            var order = shuffleOrder.order
+            order.remove(at: p)
+            order.insert(cur, at: shufflePlayableCount)
+            if let o = StartFirstShuffleOrder(order: order) {
+                shuffleOrder = o
+                shufflePlayableCount += 1
+            }
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -534,5 +752,7 @@ extension PlayQueue: Codable {
         try c.encodeIfPresent(source, forKey: .source)
         try c.encode(nextItemID, forKey: .nextItemID)
         try c.encodeIfPresent(albumGroups, forKey: .albumGroups)
+        if shuffleEnabled && shufflePlayableCount != items.count { try c.encode(shufflePlayableCount, forKey: .shufflePlayable) }
+        if !pinnedItemIDs.isEmpty { try c.encode(pinnedItemIDs.sorted(), forKey: .pinned) }
     }
 }

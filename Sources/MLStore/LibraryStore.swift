@@ -68,7 +68,16 @@ public final class LibraryStore: @unchecked Sendable {
     public init(path: String) throws {
         self.path = path
         db = try SQLiteConnection(path: path)
-        try Schema.migrate(db)
+        try Schema.migrate(db, backupBeforeChanges: Self.upgradeBackupPath(for: path))
+    }
+
+    /// Sicherung der Datenbank vor der ersten Änderung durch Version 2.7 (neben der Datenbank, z. B.
+    /// „library-vor-2.7.sqlite“). `nil` für Datenbanken im Arbeitsspeicher.
+    public static func upgradeBackupPath(for path: String) -> String? {
+        guard path != ":memory:", !path.isEmpty else { return nil }
+        let url = URL(fileURLWithPath: path)
+        let name = url.deletingPathExtension().lastPathComponent + "-vor-2.7.sqlite"
+        return url.deletingLastPathComponent().appendingPathComponent(name).path
     }
 
     /// Datenbank im Arbeitsspeicher (Tests, Vorschau).
@@ -428,6 +437,55 @@ public final class LibraryStore: @unchecked Sendable {
                                [.text(key), SQLValue(title), SQLValue(artist), .text(key), .int(Self.now())])
             } else {
                 _ = try db.run("DELETE FROM favorite_albums WHERE albumKey = ?", [.text(key)])
+            }
+        }
+    }
+
+    // MARK: - Ausschluss von der Zufallswiedergabe (2.7)
+
+    /// Alle Ausschlüsse: einzeln ausgeschlossene Titel und ausgeschlossene Alben (mit Titel/Interpret zur Anzeige).
+    public func shuffleExclusions() throws -> (trackUids: Set<Int64>, albums: [ShuffleExcludedAlbum]) {
+        try sync { db -> (trackUids: Set<Int64>, albums: [ShuffleExcludedAlbum]) in
+            let uids = try db.query("SELECT trackUid FROM shuffle_excluded_tracks") { $0.int64(0) }
+            let albums = try db.query("SELECT albumKey, title, artist, addedAt FROM shuffle_excluded_albums") {
+                ShuffleExcludedAlbum(albumKey: $0.string(0), title: $0.optString(1), artist: $0.optString(2), addedAt: $0.int64(3))
+            }
+            return (trackUids: Set(uids), albums: albums)
+        }
+    }
+
+    /// Titel ausschließen (`true`) oder wieder in die Zufallswiedergabe aufnehmen (`false`).
+    public func setShuffleExcluded(trackUids: [Int64], _ excluded: Bool) throws {
+        guard !trackUids.isEmpty else { return }
+        try sync { db in
+            try db.transaction {
+                let now = Self.now()
+                for uid in trackUids {
+                    if excluded {
+                        try db.run("INSERT OR IGNORE INTO shuffle_excluded_tracks (trackUid, addedAt) VALUES (?, ?)", [.int(uid), .int(now)])
+                    } else {
+                        try db.run("DELETE FROM shuffle_excluded_tracks WHERE trackUid = ?", [.int(uid)])
+                    }
+                }
+            }
+        }
+    }
+
+    /// Alben ausschließen (`true`) oder wieder aufnehmen (`false`). Titel und Interpret werden nur zur Anzeige
+    /// gemerkt; zugeordnet wird über den Albumschlüssel.
+    public func setShuffleExcluded(albums: [ShuffleExcludedAlbum], _ excluded: Bool) throws {
+        guard !albums.isEmpty else { return }
+        try sync { db in
+            try db.transaction {
+                let now = Self.now()
+                for a in albums {
+                    if excluded {
+                        _ = try db.run("INSERT OR REPLACE INTO shuffle_excluded_albums (albumKey, title, artist, addedAt) VALUES (?, ?, ?, COALESCE((SELECT addedAt FROM shuffle_excluded_albums WHERE albumKey = ?), ?))",
+                                       [.text(a.albumKey), SQLValue(a.title), SQLValue(a.artist), .text(a.albumKey), .int(now)])
+                    } else {
+                        _ = try db.run("DELETE FROM shuffle_excluded_albums WHERE albumKey = ?", [.text(a.albumKey)])
+                    }
+                }
             }
         }
     }
