@@ -65,15 +65,20 @@ struct VirtualGeometry {
 /// etwa alle halbe Bildschirmhöhe neu ausgewertet, nicht bei jedem Bild.
 @MainActor
 final class VirtualViewport: ObservableObject {
-    /// Zu zeichnender senkrechter Bereich (Container-Koordinaten). Anfangs etwa eine Fensterhöhe – der Puffer kommt
-    /// mit der ersten Meldung der Scrollfläche dazu (beim Bereichswechsel nicht mehr bauen als nötig).
-    @Published private(set) var renderRange: ClosedRange<CGFloat> = 0...1000
+    /// Zu zeichnender senkrechter Bereich (Container-Koordinaten). Anfangs eine Fensterhöhe – der Puffer kommt mit der
+    /// ersten Meldung der Scrollfläche dazu (beim Bereichswechsel nicht mehr bauen als nötig, bei hohen Fenstern
+    /// trotzdem gleich alles Sichtbare).
+    @Published private(set) var renderRange: ClosedRange<CGFloat>
     /// Zuletzt sichtbarer Bereich (Container-Koordinaten, kann über den Container hinausragen).
     private(set) var visible: CGRect = .zero
     /// Ansicht im Container (für Umrechnungen in die Scrollfläche).
     weak var probe: NSView?
     /// Wird bei jeder Änderung des sichtbaren Bereichs aufgerufen (Abschnittsanzeige).
     var onVisibleChange: ((CGRect) -> Void)?
+
+    init() {
+        renderRange = 0...Self.initialHeight()
+    }
 
     func update(visible rect: CGRect) {
         guard rect.height > 0 else { return }
@@ -88,6 +93,13 @@ final class VirtualViewport: ObservableObject {
         if rect.minY - margin >= current.lowerBound && rect.maxY + margin <= current.upperBound { return }
         let wanted = (rect.minY - overscan)...(rect.maxY + overscan)
         if wanted != current { renderRange = wanted }
+    }
+
+    /// Höhe des aktiven Fensters (Rückfall 1000 pt, wenn noch keines sichtbar ist).
+    private static func initialHeight() -> CGFloat {
+        let window = NSApp?.keyWindow ?? NSApp?.mainWindow ?? NSApp?.windows.first(where: { $0.isVisible })
+        guard let h = window?.contentView?.bounds.height, h > 0 else { return 1000 }
+        return max(600, h)
     }
 
     /// Container-Punkt → Koordinaten der Dokumentansicht der Scrollfläche.

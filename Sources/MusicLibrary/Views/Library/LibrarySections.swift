@@ -82,6 +82,13 @@ final class LibrarySectionTracker: ObservableObject {
     }
 }
 
+/// Hält den Tracker, ohne selbst etwas zu veröffentlichen: Wer ihn als `@StateObject` besitzt, wird beim Wechsel des
+/// Abschnitts nicht neu ausgewertet (nur `LibrarySectionPill` beobachtet `current`).
+@MainActor
+final class LibrarySectionTrackerHolder: ObservableObject {
+    let tracker = LibrarySectionTracker()
+}
+
 private struct LibrarySectionTrackerKey: EnvironmentKey {
     static let defaultValue: LibrarySectionTracker? = nil
 }
