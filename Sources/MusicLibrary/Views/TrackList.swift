@@ -142,7 +142,9 @@ struct TrackListView: View {
     @State private var owner = UUID()
     @StateObject private var marquee = MarqueeController<Int64>()
     /// 2.7: sichtbarer Bereich der virtualisierten Liste.
-    @StateObject private var scrollViewport = VirtualViewport()
+    /// Hält den sichtbaren Bereich, ohne diese Ansicht beim Scrollen neu auszuwerten (siehe `VirtualViewportHolder`).
+    @StateObject private var scrollViewportHolder = VirtualViewportHolder()
+    private var scrollViewport: VirtualViewport { scrollViewportHolder.viewport }
     @State private var revisions = VirtualRevision()
 
     var body: some View {

@@ -97,6 +97,10 @@ enum SnapshotRunner {
                 m.player.engine.levels.demoValues = nil
                 LibrarySelectionStore.shared.clear()
                 LibraryScrollSeed.pendingOffset = nil
+                // 2.7: gemerkte Scrollpositionen gelten je Szenario nicht weiter (Vorschaubilder sollen gleich bleiben)
+                LibraryScrollMemory.shared.reset()
+                m.setLoadedShuffleExclusions((trackUids: [], albums: []))
+                m.updateShuffleExcludedUids()
                 SystemMotion.snapshotAllowsMotion = false
                 // Sortierung je Szenario festlegen (sonst wirkt die eines vorigen Szenarios nach)
                 m.settings.trackSort = Sort(TrackSort.title, descending: false)
@@ -605,6 +609,31 @@ enum SnapshotRunner {
         ]
         // v2.1 Bibliothek: feste Werkzeugleiste beim Scrollen, größte Cover, Mehrfachauswahl, Dialoge
         list += [
+            // 2.7: Ausschluss von der Zufallswiedergabe – dezente Kennzeichnung in Liste, Detailliste, Raster, Albumansicht
+            Scenario(name: "60-zufall-ausgeschlossen-titel", size: big, prepare: { m in
+                view(.tracks, .tracks, .list)(m)
+                m.setShuffleExcluded(trackUids: m.trackList.enumerated().filter { [1, 2, 4].contains($0.offset) }.map(\.element.uid), true, announce: false)
+            }, view: main),
+            Scenario(name: "60-zufall-ausgeschlossen-detailliste", size: big, prepare: { m in
+                view(.tracks, .tracks, .detailedList)(m)
+                m.setShuffleExcluded(trackUids: m.trackList.enumerated().filter { [1, 2, 4].contains($0.offset) }.map(\.element.uid), true, announce: false)
+            }, view: main),
+            Scenario(name: "60-zufall-ausgeschlossen-alben", size: big, prepare: { m in
+                view(.albums, .albums, .grid)(m)
+                let keys = m.albumList.prefix(2).map(\.key)
+                m.setShuffleExcluded(albumKeys: keys, true, announce: false)
+            }, view: main),
+            Scenario(name: "60-zufall-ausgeschlossen-alben-liste", size: big, prepare: { m in
+                view(.albums, .albums, .list)(m)
+                let keys = m.albumList.prefix(2).map(\.key)
+                m.setShuffleExcluded(albumKeys: keys, true, announce: false)
+            }, view: main),
+            Scenario(name: "60-zufall-ausgeschlossen-album-detail", size: big, prepare: { m in
+                if let album = m.albumList.first {
+                    library(.albums, .album(album.key), nil, false, .vinylStudio)(m)
+                    m.setShuffleExcluded(albumKeys: [album.key], true, announce: false)
+                }
+            }, view: main),
             Scenario(name: "26-titel-raster-gescrollt", size: big, prepare: { m in
                 view(.tracks, .tracks, .grid)(m)
                 LibraryScrollSeed.pendingOffset = 760
