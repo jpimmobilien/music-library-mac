@@ -428,10 +428,14 @@ enum Benchmark {
                 let after = currentOffset(window: window) ?? -1
                 record("Scrollposition: Titel → Album öffnen → zurück – Abweichung [pt]", [abs(after - before)])
             }
-            // Fenstergröße ändern, während die Detailansicht offen ist: Anker (erster sichtbarer Eintrag) bleibt oben
+            // Fenstergröße ändern, während die Detailansicht offen ist: Anker (erster sichtbarer Eintrag) bleibt oben.
+            // „Album öffnen“ oben hat im Bereich Alben ein Album geöffnet – zuerst zurück zur Übersicht.
+            model.stacks[.albums] = []
             model.select(.albums)
             await settle(window, seconds: 1.2)
-            if await scrollTo(window: window, offset: 6000) != nil, let key = model.albumList.first?.key {
+            let resizeStart = await scrollTo(window: window, offset: 6000)
+            if resizeStart == nil { notes.append("Scrollposition nach Fenstergröße: keine Scrollfläche gefunden") }
+            if resizeStart != nil, let key = model.albumList.first?.key {
                 let anchorBefore = LibraryScrollMemory.shared.entry("\(LibrarySection.albums.rawValue)/nil")?.anchor
                 model.open(.album(key))
                 await settle(window, seconds: 1.0)
