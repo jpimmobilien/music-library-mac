@@ -1,0 +1,53 @@
+Music Library – Messlauf mit 10000 Titeln
+Version 15.8.2 (Build 24H232) · arm64 · Apple M1 (Virtual)
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 286.0    286.0    286.0
+Alle Listen berechnen (Hintergrund)                          686.4    686.4    686.4
+Suche berechnen (Hintergrund)                                557.0    603.8    603.8
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                 516.7    516.7    516.7
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       2.0      2.6      2.6
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                14.3     20.1     20.1
+Bearbeiten 60 s: Equalizer + Begrenzer                       285.9    285.9    285.9
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                          615.6    615.6    615.6
+Bearbeiten 60 s: Auto-Tune                                   396.8    396.8    396.8
+Bearbeiten 60 s: Lautheit messen                              91.8     91.8     91.8
+Bereich wechseln                                             262.0    377.9    377.9
+Titel: Ansicht „Raster“ öffnen                               136.5    136.5    136.5
+Titel · Raster: Scrollschritt                                 34.3     82.0    105.0
+Titel: Ansicht „Kompaktes Raster“ öffnen                     555.2    555.2    555.2
+Titel · Kompaktes Raster: Scrollschritt                      126.8    240.5    250.2
+Titel: Ansicht „Liste“ öffnen                                634.9    634.9    634.9
+Titel · Liste: Scrollschritt                                  38.5     71.8     85.2
+Titel: Ansicht „Detailliste“ öffnen                          493.3    493.3    493.3
+Titel · Detailliste: Scrollschritt                            69.2     98.4    234.5
+Alben: Ansicht „Raster“ öffnen                                 0.4      0.4      0.4
+Alben · Raster: Scrollschritt                                 31.4     63.9    107.5
+Alben: Ansicht „Kompaktes Raster“ öffnen                     462.9    462.9    462.9
+Alben · Kompaktes Raster: Scrollschritt                       84.4    172.7    184.8
+Alben: Ansicht „Liste“ öffnen                                680.1    680.1    680.1
+Alben · Liste: Scrollschritt                                  96.2    158.3    174.2
+Alben: Ansicht „Detailliste“ öffnen                          824.6    824.6    824.6
+Alben · Detailliste: Scrollschritt                            51.8     68.8     73.5
+Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]      4033.0   4033.0   4033.0
+Titel · Liste · Hinzugefügt: Scrollschritt                     3.7      0.8    159.5
+Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]   223473.0 223473.0 223473.0
+Titel · Raster · Hinzugefügt: Scrollschritt                   47.8     85.1     91.0
+Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]    48410.0  48410.0  48410.0
+Alben · Raster · Hinzugefügt: Scrollschritt                   45.0     86.1    112.0
+Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]       134.0    134.0    134.0
+Alben · Liste · Hinzugefügt: Scrollschritt                    98.6    206.5    275.1
+Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [p   172.0    172.0    172.0
+Alben · Detailliste · Hinzugefügt: Scrollschritt              56.2     86.7    151.6
+Scrollposition: Album öffnen und zurück – Abweichung [pt]   6000.0   6000.0   6000.0
+Scrollposition: Titel → Album öffnen → zurück – Abweichung  9000.0   9000.0   9000.0
+Suche tippen (je Taste, Hauptthread)                          30.5    132.0    132.0
+Suche: Ergebnis sichtbar nach letzter Taste                  139.7    139.7    139.7
+Suche: Ergebnis zeichnen (Hauptthread)                         0.1      0.1      0.1
+Player öffnen/schließen (alle Designs)                       304.3    677.6    677.6
+Leerlauf mit Wiedergabe: Verspätung je Bild                   58.7    117.9    120.2
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]                6.5      6.5      6.5
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                       6.7      6.7      6.7
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]            9.6      9.6      9.6
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                   9.9      9.9      9.9
