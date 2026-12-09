@@ -51,7 +51,10 @@ struct LibraryScaffold<Content: View, Actions: View, Toolbar: View>: View {
     @State private var collapsed = false
     @State private var titleWidth: CGFloat = 0
     @State private var chrome = ScrollChromeState()
-    @StateObject private var sectionTracker = LibrarySectionTracker()
+    /// 2.7: Besitzer ohne Beobachtung – nur die Kapsel (`LibrarySectionPill`) beobachtet den Abschnitt. Bis 2.6 wurde
+    /// bei jedem Abschnittswechsel beim Scrollen das ganze Gerüst samt Liste neu ausgewertet.
+    @StateObject private var sectionTrackerHolder = LibrarySectionTrackerHolder()
+    private var sectionTracker: LibrarySectionTracker { sectionTrackerHolder.tracker }
     /// 2.7: Scrollposition merken und wiederherstellen (Kennung von `SectionHost`).
     @Environment(\.libraryScrollKey) private var scrollKey
     @State private var scrollAnchors = ScrollAnchorSource()

@@ -193,6 +193,27 @@ log "  Prüfung der Datenbank nach dem ersten Start der neuen Version:"
 "${PY[@]}" -c "$CHECK_PY" save "$DB" "$OUT/stand-v20.json" "$OUT/stand-v21.json" 2>&1 | tee -a "$REPORT"
 [ "${PIPESTATUS[0]}" -eq 0 ] && log "  ✓ Schema ergänzt (user_version 1), alle Titel, Favoriten, Playlist, Bewertung, Statistik und Wiedergabeposition unverändert, Hinzufügedatum = Erstellungsdatum der Datei" || FAIL=1
 
+# 2.7: Sicherung vor dem Ergänzen der Tabellen; Ausschlüsse von der Zufallswiedergabe müssen Neustart und Rückweg
+# zur alten Version überstehen (nur wenn die neue Version die Tabellen kennt)
+V27=0
+count_excluded() { sqlite3 "$DB" "SELECT (SELECT count(*) FROM shuffle_excluded_tracks) || '/' || (SELECT count(*) FROM shuffle_excluded_albums)" 2>/dev/null; }
+if [ "$(sqlite3 "$DB" "SELECT count(*) FROM sqlite_master WHERE name IN ('shuffle_excluded_tracks','shuffle_excluded_albums')")" = "2" ]; then
+    V27=1
+    BK="$SUPPORT/Library-vor-2.7.sqlite"
+    BEFORE_TRACKS=$("${PY[@]}" -c "import json,sys;print(len(json.load(open(sys.argv[1]))['tracks']))" "$OUT/stand-v20.json")
+    if [ -f "$BK" ] && [ "$(sqlite3 "$BK" 'PRAGMA integrity_check')" = "ok" ] \
+        && [ "$(sqlite3 "$BK" "SELECT count(*) FROM sqlite_master WHERE name LIKE 'shuffle_excluded_%'")" = "0" ] \
+        && [ "$(sqlite3 "$BK" 'SELECT count(*) FROM tracks')" = "$BEFORE_TRACKS" ]; then
+        log "  ✓ Sicherung Library-vor-2.7.sqlite angelegt (Stand der alten Version: $BEFORE_TRACKS Titel, ohne die neuen Tabellen, integrity_check ok)"
+    else
+        log "  ✗ Sicherung Library-vor-2.7.sqlite fehlt oder entspricht nicht dem Stand der alten Version"; FAIL=1
+    fi
+    # Ausschlüsse wie über das Kontextmenü (ein Titel, ein Album) – direkt in die Datenbank, App ist beendet
+    sqlite3 "$DB" "INSERT INTO shuffle_excluded_tracks(trackUid, addedAt) SELECT uid, 1700003000 FROM tracks ORDER BY uid LIMIT 1 OFFSET 1;
+                   INSERT INTO shuffle_excluded_albums(albumKey, title, artist, addedAt) VALUES('abnahme-album', 'Abnahme', 'Test', 1700003000);"
+    log "  Ausschlüsse von der Zufallswiedergabe angelegt: $(count_excluded) (Titel/Alben)"
+fi
+
 # --- 4. Erneuter Start von 2.1 mit einer neuen Datei ------------------------------------------------
 log ""
 log "== Neue Version: erneuter Start, dazu eine neue Datei (erstellt 2021)"
@@ -203,6 +224,9 @@ sleep 6
 stop_app "v21-zweitstart"
 "${PY[@]}" -c "$CHECK_PY" same "$DB" "$OUT/stand-v20.json" "$OUT/stand-v21.json" 2>&1 | tee -a "$REPORT"
 [ "${PIPESTATUS[0]}" -eq 0 ] && log "  ✓ Hinzufügedaten nach dem Neustart unverändert, neue Datei mit eigenem Erstellungsdatum" || FAIL=1
+if [ $V27 -eq 1 ]; then
+    if [ "$(count_excluded)" = "1/1" ]; then log "  ✓ Ausschlüsse von der Zufallswiedergabe nach dem Neustart erhalten (1/1)"; else log "  ✗ Ausschlüsse nach dem Neustart: $(count_excluded) statt 1/1"; FAIL=1; fi
+fi
 
 # --- 5. Zurück zu 2.0 -------------------------------------------------------------------------------
 log ""
@@ -214,6 +238,9 @@ check "Datenbank nicht beiseitegelegt (keine „Library-defekt“-Datei)" bash -
 "${PY[@]}" -c "$CHECK_PY" same "$DB" "$OUT/stand-v20.json" "$OUT/stand-v21.json" > "$OUT/rueckweg.txt" 2>&1 \
     && log "  ✓ Die alte Version öffnet die Datenbank weiterhin; alle Daten und Hinzufügedaten erhalten" \
     || { log "  ✗ nach dem Rückweg verändert:"; tee -a "$REPORT" < "$OUT/rueckweg.txt"; FAIL=1; }
+if [ $V27 -eq 1 ]; then
+    if [ "$(count_excluded)" = "1/1" ]; then log "  ✓ Die alte Version lässt die Ausschlüsse unangetastet (1/1)"; else log "  ✗ Ausschlüsse nach dem Rückweg: $(count_excluded) statt 1/1"; FAIL=1; fi
+fi
 
 sleep 5
 for f in "$HOME"/Library/Logs/DiagnosticReports/MusicLibrary*; do
