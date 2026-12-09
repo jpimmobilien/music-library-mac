@@ -1,0 +1,76 @@
+Music Library – Messlauf mit 10000 Titeln
+Version 15.8.3 (Build 24H241) · arm64 · Apple M1 (Virtual)
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 281.3    281.3    281.3
+Alle Listen berechnen (Hintergrund)                          735.0    735.0    735.0
+Suche berechnen (Hintergrund)                                474.9    541.2    541.2
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                 393.2    393.2    393.2
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       2.3      3.0      3.0
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                13.4     16.6     16.6
+Bearbeiten 60 s: Equalizer + Begrenzer                       388.0    388.0    388.0
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                          521.1    521.1    521.1
+Bearbeiten 60 s: Auto-Tune                                   405.2    405.2    405.2
+Bearbeiten 60 s: Lautheit messen                              78.7     78.7     78.7
+Bereich wechseln                                             382.3    882.1    882.1
+Titel: Ansicht „Raster“ öffnen                               125.6    125.6    125.6
+Titel · Raster: Scrollschritt                                 40.6     64.4     87.3
+Titel: Ansicht „Kompaktes Raster“ öffnen                     297.5    297.5    297.5
+Titel · Kompaktes Raster: Scrollschritt                      121.8    214.6    301.8
+Titel: Ansicht „Liste“ öffnen                                265.3    265.3    265.3
+Titel · Liste: Scrollschritt                                  41.2     53.8     56.9
+Titel: Ansicht „Detailliste“ öffnen                          258.5    258.5    258.5
+Titel · Detailliste: Scrollschritt                            50.2     69.2     83.1
+Titel: Ansicht „Cover Flow“ öffnen                           243.0    243.0    243.0
+Alben: Ansicht „Raster“ öffnen                                 1.5      1.5      1.5
+Alben · Raster: Scrollschritt                                 42.1     67.0    109.9
+Alben: Ansicht „Kompaktes Raster“ öffnen                     209.4    209.4    209.4
+Alben · Kompaktes Raster: Scrollschritt                       67.9    140.4    148.6
+Alben: Ansicht „Liste“ öffnen                                601.5    601.5    601.5
+Alben · Liste: Scrollschritt                                 100.5    136.2    167.1
+Alben: Ansicht „Detailliste“ öffnen                          306.9    306.9    306.9
+Alben · Detailliste: Scrollschritt                            68.6     98.8    134.5
+Alben: Ansicht „Cover Flow“ öffnen                           285.4    285.4    285.4
+Interpreten: Ansicht „Raster“ öffnen                         134.2    134.2    134.2
+Interpreten · Raster: Scrollschritt                           39.7     76.3     97.2
+Interpreten: Ansicht „Kompaktes Raster“ öffnen               346.6    346.6    346.6
+Interpreten · Kompaktes Raster: Scrollschritt                 60.7     83.8    142.9
+Interpreten: Ansicht „Liste“ öffnen                          198.2    198.2    198.2
+Interpreten · Liste: Scrollschritt                            50.5     68.9     98.2
+Interpreten: Ansicht „Detailliste“ öffnen                    154.6    154.6    154.6
+Interpreten · Detailliste: Scrollschritt                      34.8     44.0     44.5
+Interpreten: Ansicht „Cover Flow“ öffnen                     146.0    146.0    146.0
+Genres: Ansicht „Raster“ öffnen                                0.8      0.8      0.8
+Genres · Raster: Scrollschritt                                 0.4      0.6      1.0
+Genres: Ansicht „Kompaktes Raster“ öffnen                    175.3    175.3    175.3
+Genres: Ansicht „Liste“ öffnen                               121.2    121.2    121.2
+Genres: Ansicht „Detailliste“ öffnen                         123.0    123.0    123.0
+Genres · Detailliste: Scrollschritt                            0.4      0.4      0.5
+Genres: Ansicht „Cover Flow“ öffnen                           95.2     95.2     95.2
+Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Titel · Liste · Hinzugefügt: Scrollschritt                    44.8     65.2     71.1
+Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Titel · Raster · Hinzugefügt: Scrollschritt                   52.8     94.6     99.8
+Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Alben · Raster · Hinzugefügt: Scrollschritt                   40.8     58.5     66.3
+Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Alben · Liste · Hinzugefügt: Scrollschritt                   118.0    167.4    235.9
+Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [p     0.0      0.0      0.0
+Alben · Detailliste · Hinzugefügt: Scrollschritt              67.1    120.5    138.8
+Scrollposition: Album öffnen und zurück – Abweichung [pt]      0.0      0.0      0.0
+Scrollposition: Titel → Album öffnen → zurück – Abweichung     0.0      0.0      0.0
+Scrollposition nach Fenstergröße: Abstand oberster Eintrag     0.0      0.0      0.0
+Suche tippen (je Taste, Hauptthread)                          22.2     52.3     52.3
+Suche: Ergebnis sichtbar nach letzter Taste                  643.3    643.3    643.3
+Suche: Ergebnis zeichnen (Hauptthread)                         0.1      0.1      0.1
+Player öffnen/schließen (alle Designs)                       135.0    197.5    197.5
+Leerlauf mit Wiedergabe: Verspätung je Bild                   55.5     97.1    116.7
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]                8.4      8.4      8.4
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                       8.6      8.6      8.6
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]            7.8      7.8      7.8
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                   8.1      8.1      8.1
+
+Hinweise:
+- Genres/Kompaktes Raster: keine Scrollfläche gefunden
+- Genres/Liste: keine Scrollfläche gefunden

@@ -1,0 +1,484 @@
+{
+  "architecture" : "arm64",
+  "cpu" : "Apple M1 (Virtual)",
+  "liquidGlass" : false,
+  "macOS" : "Version 15.8.3 (Build 24H241)",
+  "notes" : [
+    "Genres\/Kompaktes Raster: keine Scrollfläche gefunden",
+    "Genres\/Liste: keine Scrollfläche gefunden"
+  ],
+  "reduceMotionIgnored" : true,
+  "results" : [
+    {
+      "max_ms" : 281.31999999999999,
+      "mean_ms" : 281.31999999999999,
+      "n" : 1,
+      "name" : "Index aufbauen (10000 Titel)",
+      "p95_ms" : 281.31999999999999
+    },
+    {
+      "max_ms" : 735.00999999999999,
+      "mean_ms" : 735.00999999999999,
+      "n" : 1,
+      "name" : "Alle Listen berechnen (Hintergrund)",
+      "p95_ms" : 735.00999999999999
+    },
+    {
+      "max_ms" : 541.23000000000002,
+      "mean_ms" : 474.92000000000002,
+      "n" : 5,
+      "name" : "Suche berechnen (Hintergrund)",
+      "p95_ms" : 541.23000000000002
+    },
+    {
+      "max_ms" : 393.18000000000001,
+      "mean_ms" : 393.18000000000001,
+      "n" : 1,
+      "name" : "Alle Listen nach „Hinzugefügt“ (Hintergrund)",
+      "p95_ms" : 393.18000000000001
+    },
+    {
+      "max_ms" : 3.0099999999999998,
+      "mean_ms" : 2.3300000000000001,
+      "n" : 5,
+      "name" : "Abschnitte „Hinzugefügt“ (Titel + Alben)",
+      "p95_ms" : 3.0099999999999998
+    },
+    {
+      "max_ms" : 16.550000000000001,
+      "mean_ms" : 13.390000000000001,
+      "n" : 5,
+      "name" : "Abschnitte „Hinzugefügt“ ohne Zwischenspeicher",
+      "p95_ms" : 16.550000000000001
+    },
+    {
+      "max_ms" : 387.94999999999999,
+      "mean_ms" : 387.94999999999999,
+      "n" : 1,
+      "name" : "Bearbeiten 60 s: Equalizer + Begrenzer",
+      "p95_ms" : 387.94999999999999
+    },
+    {
+      "max_ms" : 521.13999999999999,
+      "mean_ms" : 521.13999999999999,
+      "n" : 1,
+      "name" : "Bearbeiten 60 s: Tempo 1,1 + 432 Hz",
+      "p95_ms" : 521.13999999999999
+    },
+    {
+      "max_ms" : 405.19,
+      "mean_ms" : 405.19,
+      "n" : 1,
+      "name" : "Bearbeiten 60 s: Auto-Tune",
+      "p95_ms" : 405.19
+    },
+    {
+      "max_ms" : 78.650000000000006,
+      "mean_ms" : 78.650000000000006,
+      "n" : 1,
+      "name" : "Bearbeiten 60 s: Lautheit messen",
+      "p95_ms" : 78.650000000000006
+    },
+    {
+      "max_ms" : 882.10000000000002,
+      "mean_ms" : 382.27999999999997,
+      "n" : 12,
+      "name" : "Bereich wechseln",
+      "p95_ms" : 882.10000000000002
+    },
+    {
+      "max_ms" : 125.65000000000001,
+      "mean_ms" : 125.65000000000001,
+      "n" : 1,
+      "name" : "Titel: Ansicht „Raster“ öffnen",
+      "p95_ms" : 125.65000000000001
+    },
+    {
+      "max_ms" : 87.25,
+      "mean_ms" : 40.560000000000002,
+      "n" : 60,
+      "name" : "Titel · Raster: Scrollschritt",
+      "p95_ms" : 64.370000000000005
+    },
+    {
+      "max_ms" : 297.55000000000001,
+      "mean_ms" : 297.55000000000001,
+      "n" : 1,
+      "name" : "Titel: Ansicht „Kompaktes Raster“ öffnen",
+      "p95_ms" : 297.55000000000001
+    },
+    {
+      "max_ms" : 301.77999999999997,
+      "mean_ms" : 121.84999999999999,
+      "n" : 60,
+      "name" : "Titel · Kompaktes Raster: Scrollschritt",
+      "p95_ms" : 214.56999999999999
+    },
+    {
+      "max_ms" : 265.25,
+      "mean_ms" : 265.25,
+      "n" : 1,
+      "name" : "Titel: Ansicht „Liste“ öffnen",
+      "p95_ms" : 265.25
+    },
+    {
+      "max_ms" : 56.920000000000002,
+      "mean_ms" : 41.159999999999997,
+      "n" : 60,
+      "name" : "Titel · Liste: Scrollschritt",
+      "p95_ms" : 53.780000000000001
+    },
+    {
+      "max_ms" : 258.47000000000003,
+      "mean_ms" : 258.47000000000003,
+      "n" : 1,
+      "name" : "Titel: Ansicht „Detailliste“ öffnen",
+      "p95_ms" : 258.47000000000003
+    },
+    {
+      "max_ms" : 83.060000000000002,
+      "mean_ms" : 50.159999999999997,
+      "n" : 60,
+      "name" : "Titel · Detailliste: Scrollschritt",
+      "p95_ms" : 69.230000000000004
+    },
+    {
+      "max_ms" : 243.03,
+      "mean_ms" : 243.03,
+      "n" : 1,
+      "name" : "Titel: Ansicht „Cover Flow“ öffnen",
+      "p95_ms" : 243.03
+    },
+    {
+      "max_ms" : 1.49,
+      "mean_ms" : 1.49,
+      "n" : 1,
+      "name" : "Alben: Ansicht „Raster“ öffnen",
+      "p95_ms" : 1.49
+    },
+    {
+      "max_ms" : 109.94,
+      "mean_ms" : 42.049999999999997,
+      "n" : 60,
+      "name" : "Alben · Raster: Scrollschritt",
+      "p95_ms" : 67.030000000000001
+    },
+    {
+      "max_ms" : 209.43000000000001,
+      "mean_ms" : 209.43000000000001,
+      "n" : 1,
+      "name" : "Alben: Ansicht „Kompaktes Raster“ öffnen",
+      "p95_ms" : 209.43000000000001
+    },
+    {
+      "max_ms" : 148.62,
+      "mean_ms" : 67.920000000000002,
+      "n" : 60,
+      "name" : "Alben · Kompaktes Raster: Scrollschritt",
+      "p95_ms" : 140.36000000000001
+    },
+    {
+      "max_ms" : 601.45000000000005,
+      "mean_ms" : 601.45000000000005,
+      "n" : 1,
+      "name" : "Alben: Ansicht „Liste“ öffnen",
+      "p95_ms" : 601.45000000000005
+    },
+    {
+      "max_ms" : 167.12,
+      "mean_ms" : 100.55,
+      "n" : 60,
+      "name" : "Alben · Liste: Scrollschritt",
+      "p95_ms" : 136.24000000000001
+    },
+    {
+      "max_ms" : 306.88999999999999,
+      "mean_ms" : 306.88999999999999,
+      "n" : 1,
+      "name" : "Alben: Ansicht „Detailliste“ öffnen",
+      "p95_ms" : 306.88999999999999
+    },
+    {
+      "max_ms" : 134.52000000000001,
+      "mean_ms" : 68.640000000000001,
+      "n" : 60,
+      "name" : "Alben · Detailliste: Scrollschritt",
+      "p95_ms" : 98.780000000000001
+    },
+    {
+      "max_ms" : 285.44,
+      "mean_ms" : 285.44,
+      "n" : 1,
+      "name" : "Alben: Ansicht „Cover Flow“ öffnen",
+      "p95_ms" : 285.44
+    },
+    {
+      "max_ms" : 134.24000000000001,
+      "mean_ms" : 134.24000000000001,
+      "n" : 1,
+      "name" : "Interpreten: Ansicht „Raster“ öffnen",
+      "p95_ms" : 134.24000000000001
+    },
+    {
+      "max_ms" : 97.180000000000007,
+      "mean_ms" : 39.729999999999997,
+      "n" : 60,
+      "name" : "Interpreten · Raster: Scrollschritt",
+      "p95_ms" : 76.329999999999998
+    },
+    {
+      "max_ms" : 346.61000000000001,
+      "mean_ms" : 346.61000000000001,
+      "n" : 1,
+      "name" : "Interpreten: Ansicht „Kompaktes Raster“ öffnen",
+      "p95_ms" : 346.61000000000001
+    },
+    {
+      "max_ms" : 142.88999999999999,
+      "mean_ms" : 60.689999999999998,
+      "n" : 60,
+      "name" : "Interpreten · Kompaktes Raster: Scrollschritt",
+      "p95_ms" : 83.829999999999998
+    },
+    {
+      "max_ms" : 198.25,
+      "mean_ms" : 198.25,
+      "n" : 1,
+      "name" : "Interpreten: Ansicht „Liste“ öffnen",
+      "p95_ms" : 198.25
+    },
+    {
+      "max_ms" : 98.230000000000004,
+      "mean_ms" : 50.469999999999999,
+      "n" : 60,
+      "name" : "Interpreten · Liste: Scrollschritt",
+      "p95_ms" : 68.859999999999999
+    },
+    {
+      "max_ms" : 154.59,
+      "mean_ms" : 154.59,
+      "n" : 1,
+      "name" : "Interpreten: Ansicht „Detailliste“ öffnen",
+      "p95_ms" : 154.59
+    },
+    {
+      "max_ms" : 44.530000000000001,
+      "mean_ms" : 34.829999999999998,
+      "n" : 60,
+      "name" : "Interpreten · Detailliste: Scrollschritt",
+      "p95_ms" : 44.020000000000003
+    },
+    {
+      "max_ms" : 145.99000000000001,
+      "mean_ms" : 145.99000000000001,
+      "n" : 1,
+      "name" : "Interpreten: Ansicht „Cover Flow“ öffnen",
+      "p95_ms" : 145.99000000000001
+    },
+    {
+      "max_ms" : 0.79000000000000004,
+      "mean_ms" : 0.79000000000000004,
+      "n" : 1,
+      "name" : "Genres: Ansicht „Raster“ öffnen",
+      "p95_ms" : 0.79000000000000004
+    },
+    {
+      "max_ms" : 0.95999999999999996,
+      "mean_ms" : 0.40999999999999998,
+      "n" : 60,
+      "name" : "Genres · Raster: Scrollschritt",
+      "p95_ms" : 0.56999999999999995
+    },
+    {
+      "max_ms" : 175.28,
+      "mean_ms" : 175.28,
+      "n" : 1,
+      "name" : "Genres: Ansicht „Kompaktes Raster“ öffnen",
+      "p95_ms" : 175.28
+    },
+    {
+      "max_ms" : 121.23,
+      "mean_ms" : 121.23,
+      "n" : 1,
+      "name" : "Genres: Ansicht „Liste“ öffnen",
+      "p95_ms" : 121.23
+    },
+    {
+      "max_ms" : 122.95,
+      "mean_ms" : 122.95,
+      "n" : 1,
+      "name" : "Genres: Ansicht „Detailliste“ öffnen",
+      "p95_ms" : 122.95
+    },
+    {
+      "max_ms" : 0.47999999999999998,
+      "mean_ms" : 0.34999999999999998,
+      "n" : 60,
+      "name" : "Genres · Detailliste: Scrollschritt",
+      "p95_ms" : 0.42999999999999999
+    },
+    {
+      "max_ms" : 95.230000000000004,
+      "mean_ms" : 95.230000000000004,
+      "n" : 1,
+      "name" : "Genres: Ansicht „Cover Flow“ öffnen",
+      "p95_ms" : 95.230000000000004
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 71.069999999999993,
+      "mean_ms" : 44.810000000000002,
+      "n" : 60,
+      "name" : "Titel · Liste · Hinzugefügt: Scrollschritt",
+      "p95_ms" : 65.230000000000004
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 99.799999999999997,
+      "mean_ms" : 52.82,
+      "n" : 60,
+      "name" : "Titel · Raster · Hinzugefügt: Scrollschritt",
+      "p95_ms" : 94.650000000000006
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 66.340000000000003,
+      "mean_ms" : 40.799999999999997,
+      "n" : 60,
+      "name" : "Alben · Raster · Hinzugefügt: Scrollschritt",
+      "p95_ms" : 58.450000000000003
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 235.94,
+      "mean_ms" : 118.04000000000001,
+      "n" : 60,
+      "name" : "Alben · Liste · Hinzugefügt: Scrollschritt",
+      "p95_ms" : 167.37
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [pt]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 138.78,
+      "mean_ms" : 67.120000000000005,
+      "n" : 60,
+      "name" : "Alben · Detailliste · Hinzugefügt: Scrollschritt",
+      "p95_ms" : 120.54000000000001
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Scrollposition: Album öffnen und zurück – Abweichung [pt]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Scrollposition: Titel → Album öffnen → zurück – Abweichung [pt]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 0,
+      "mean_ms" : 0,
+      "n" : 1,
+      "name" : "Scrollposition nach Fenstergröße: Abstand oberster Eintrag [Einträge]",
+      "p95_ms" : 0
+    },
+    {
+      "max_ms" : 52.310000000000002,
+      "mean_ms" : 22.239999999999998,
+      "n" : 11,
+      "name" : "Suche tippen (je Taste, Hauptthread)",
+      "p95_ms" : 52.310000000000002
+    },
+    {
+      "max_ms" : 643.27999999999997,
+      "mean_ms" : 643.27999999999997,
+      "n" : 1,
+      "name" : "Suche: Ergebnis sichtbar nach letzter Taste",
+      "p95_ms" : 643.27999999999997
+    },
+    {
+      "max_ms" : 0.11,
+      "mean_ms" : 0.11,
+      "n" : 1,
+      "name" : "Suche: Ergebnis zeichnen (Hauptthread)",
+      "p95_ms" : 0.11
+    },
+    {
+      "max_ms" : 197.46000000000001,
+      "mean_ms" : 135.05000000000001,
+      "n" : 14,
+      "name" : "Player öffnen\/schließen (alle Designs)",
+      "p95_ms" : 197.46000000000001
+    },
+    {
+      "max_ms" : 116.72,
+      "mean_ms" : 55.490000000000002,
+      "n" : 43,
+      "name" : "Leerlauf mit Wiedergabe: Verspätung je Bild",
+      "p95_ms" : 97.049999999999997
+    },
+    {
+      "max_ms" : 8.3599999999999994,
+      "mean_ms" : 8.3599999999999994,
+      "n" : 1,
+      "name" : "Leerlauf mit Wiedergabe: Hauptthread belegt [%]",
+      "p95_ms" : 8.3599999999999994
+    },
+    {
+      "max_ms" : 8.5700000000000003,
+      "mean_ms" : 8.5700000000000003,
+      "n" : 1,
+      "name" : "Leerlauf mit Wiedergabe: Prozess-CPU [%]",
+      "p95_ms" : 8.5700000000000003
+    },
+    {
+      "max_ms" : 7.8300000000000001,
+      "mean_ms" : 7.8300000000000001,
+      "n" : 1,
+      "name" : "Großer Player (Vinyl) läuft: Hauptthread belegt [%]",
+      "p95_ms" : 7.8300000000000001
+    },
+    {
+      "max_ms" : 8.0999999999999996,
+      "mean_ms" : 8.0999999999999996,
+      "n" : 1,
+      "name" : "Großer Player (Vinyl) läuft: Prozess-CPU [%]",
+      "p95_ms" : 8.0999999999999996
+    }
+  ],
+  "systemReduceMotion" : true,
+  "tracks" : 10000
+}
