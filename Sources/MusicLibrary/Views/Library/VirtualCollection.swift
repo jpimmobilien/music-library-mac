@@ -103,6 +103,15 @@ final class VirtualViewport: ObservableObject {
     }
 }
 
+/// Besitzer des `VirtualViewport` in der übergeordneten Ansicht. Selbst ohne veröffentlichte Werte: Die übergeordnete
+/// Ansicht (Titel-/Albenliste) wird beim Scrollen nicht neu ausgewertet – nur `VirtualCollection`, die den Viewport
+/// beobachtet. Sonst zählte jede Bereichsänderung die Auswertung (`VirtualRevision`) hoch und alle sichtbaren
+/// Einträge würden neu aufgebaut.
+@MainActor
+final class VirtualViewportHolder: ObservableObject {
+    let viewport = VirtualViewport()
+}
+
 /// Unsichtbare AppKit-Ansicht im Container: beobachtet die Scrollfläche und meldet den sichtbaren Bereich.
 struct VirtualViewportProbe: NSViewRepresentable {
     let viewport: VirtualViewport
