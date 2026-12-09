@@ -34,6 +34,9 @@ final class LibraryScrollMemory {
     func save(_ entry: Entry, for key: String) { entries[key] = entry }
 
     func forget(_ key: String) { entries[key] = nil }
+
+    /// Alles vergessen (Vorschaubilder: jedes Szenario beginnt oben).
+    func reset() { entries.removeAll() }
 }
 
 /// Der maßgebliche virtualisierte Container einer Ansicht (der erste, der sich meldet): liefert Anker und deren Lage.
