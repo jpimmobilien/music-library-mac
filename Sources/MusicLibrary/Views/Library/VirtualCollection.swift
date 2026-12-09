@@ -296,7 +296,8 @@ struct VirtualCollection<ID: Hashable, ItemView: View, HeaderView: View>: View {
             .frame(width: width, height: total, alignment: .topLeading)
         }
         .frame(width: fixed, height: total)
-        .frame(maxWidth: fixed == nil ? .infinity : nil)
+        // Raster mit fester Spaltenbreite linksbündig wie bisher `LazyVGrid` (Restbreite rechts, nicht zentriert)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(VirtualViewportProbe(viewport: viewport))
     }
 }
