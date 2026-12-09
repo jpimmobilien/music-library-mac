@@ -1,0 +1,70 @@
+== v-alt Runde 1
+Bereich wechseln                                             872.9   1532.4   1532.4
+Titel · Raster: Scrollschritt                                 61.3    135.0    233.8
+Titel · Kompaktes Raster: Scrollschritt                      205.3    347.2    425.2
+Titel · Liste: Scrollschritt                                  87.4    127.3    154.5
+Titel · Detailliste: Scrollschritt                           149.2    285.7    303.8
+Alben · Raster: Scrollschritt                                 88.6    203.1    264.3
+Alben · Kompaktes Raster: Scrollschritt                      249.7    544.6    770.2
+Alben · Liste: Scrollschritt                                 280.6    581.4    803.8
+Alben · Detailliste: Scrollschritt                           169.3    327.2    387.4
+Suche tippen (je Taste, Hauptthread)                          48.8    353.3    353.3
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               31.0     31.0     31.0
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      34.1     34.1     34.1
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           20.5     20.5     20.5
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  21.5     21.5     21.5
+== v-neu Runde 1
+Bereich wechseln                                            1073.6   2192.5   2192.5
+Titel · Raster: Scrollschritt                                191.5    422.1    703.0
+Titel · Kompaktes Raster: Scrollschritt                      226.5    452.9    511.1
+Titel · Liste: Scrollschritt                                 100.2    149.0    528.5
+Titel · Detailliste: Scrollschritt                           112.6    179.8    505.7
+Alben · Raster: Scrollschritt                                 86.3    204.6    268.8
+Alben · Kompaktes Raster: Scrollschritt                      223.7    507.8    536.9
+Alben · Liste: Scrollschritt                                 208.7    286.5    554.1
+Alben · Detailliste: Scrollschritt                           155.1    720.6    870.1
+Titel · Liste · Hinzugefügt: Scrollschritt                   208.1    341.3    462.3
+Titel · Raster · Hinzugefügt: Scrollschritt                  131.6    333.5    944.4
+Alben · Raster · Hinzugefügt: Scrollschritt                    4.9      8.6    216.7
+Alben · Liste · Hinzugefügt: Scrollschritt                   314.0    556.9   1490.4
+Alben · Detailliste · Hinzugefügt: Scrollschritt             137.7    246.3    280.0
+Suche tippen (je Taste, Hauptthread)                         192.8   1378.7   1378.7
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               15.0     15.0     15.0
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      15.8     15.8     15.8
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           15.6     15.6     15.6
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  16.3     16.3     16.3
+== v-alt Runde 2
+Bereich wechseln                                             431.4    765.4    765.4
+Titel · Raster: Scrollschritt                                 64.3    144.6    185.0
+Titel · Kompaktes Raster: Scrollschritt                      171.4    305.1    368.3
+Titel · Liste: Scrollschritt                                 101.4    196.3    208.4
+Titel · Detailliste: Scrollschritt                            93.0    118.0    129.5
+Alben · Raster: Scrollschritt                                 78.5    180.7    237.2
+Alben · Kompaktes Raster: Scrollschritt                      135.2    264.4    288.9
+Alben · Liste: Scrollschritt                                 172.1    260.3    343.0
+Alben · Detailliste: Scrollschritt                           112.7    136.5    146.6
+Suche tippen (je Taste, Hauptthread)                          49.4    267.3    267.3
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               16.7     16.7     16.7
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      17.5     17.5     17.5
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           26.2     26.2     26.2
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  27.1     27.1     27.1
+== v-neu Runde 2
+Bereich wechseln                                             721.9   1831.3   1831.3
+Titel · Raster: Scrollschritt                                 84.0    200.6    209.4
+Titel · Kompaktes Raster: Scrollschritt                      220.8    365.4    377.6
+Titel · Liste: Scrollschritt                                 104.0    178.7    201.6
+Titel · Detailliste: Scrollschritt                            68.9     87.3     91.7
+Alben · Raster: Scrollschritt                                 80.2    161.9    243.5
+Alben · Kompaktes Raster: Scrollschritt                      157.6    292.2    409.6
+Alben · Liste: Scrollschritt                                 167.4    272.0    343.0
+Alben · Detailliste: Scrollschritt                            97.1    118.5    133.7
+Titel · Liste · Hinzugefügt: Scrollschritt                     6.4      0.9    288.9
+Titel · Raster · Hinzugefügt: Scrollschritt                  103.7    191.7    250.4
+Alben · Raster · Hinzugefügt: Scrollschritt                   94.9    183.2    213.3
+Alben · Liste · Hinzugefügt: Scrollschritt                   202.2    262.1    408.9
+Alben · Detailliste · Hinzugefügt: Scrollschritt             113.7    167.6    186.3
+Suche tippen (je Taste, Hauptthread)                          83.4    818.5    818.5
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               13.2     13.2     13.2
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      13.9     13.9     13.9
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           14.6     14.6     14.6
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  15.4     15.4     15.4
