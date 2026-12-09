@@ -184,9 +184,46 @@ final class PlayerService: ObservableObject {
             let uid = uids[s]
             start = available.firstIndex(of: uid) ?? available.firstIndex { _ in true }
         }
+        // 2.7: Zufall ohne angeklickten Starttitel braucht mindestens einen nicht ausgeschlossenen Titel –
+        // ausgeschlossene werden nie stillschweigend gespielt.
+        let excluded = shuffleExcludedUids
+        let willShuffle = shuffle == .on || (shuffle == .keep && queue.shuffleEnabled)
+        if willShuffle, start == nil, !PlayQueue.hasShuffleCandidates(available, excluded: excluded) {
+            model?.toast(Self.allExcludedMessage(available.count))
+            return
+        }
         finishSession(finished: false)
-        queue.replace(with: available, startIndex: start, shuffle: shuffle, source: source)
+        var q = queue
+        q.reapplyShuffleExclusions(excluded)
+        q.replace(with: available, startIndex: start, shuffle: shuffle, source: source)
+        queue = q
         loadCurrent(at: nil, autoplay: true)
+    }
+
+    // MARK: - Zufallswiedergabe: Ausschlüsse (2.7)
+
+    /// Titel, die die Zufallswiedergabe übergeht (einzeln oder über ihr Album).
+    private var shuffleExcludedUids: Set<Int64> { model?.shuffleExcludedUids ?? [] }
+
+    /// Ausschlüsse haben sich geändert: Die noch kommende Zufallsfolge wird angepasst, der laufende Titel spielt
+    /// weiter. Spätestens bei der nächsten Auswahl eines Zufallstitels gelten die neuen Regeln.
+    func shuffleExclusionsChanged() {
+        let excluded = shuffleExcludedUids
+        guard excluded != queue.shuffleExcluded else { return }
+        queue.reapplyShuffleExclusions(excluded)
+        saveState()
+    }
+
+    static func allExcludedMessage(_ count: Int) -> String {
+        count == 1
+            ? "Dieser Titel ist von der Zufallswiedergabe ausgeschlossen. Ohne Zufall oder per Doppelklick lässt er sich abspielen."
+            : "Alle Titel dieser Auswahl sind von der Zufallswiedergabe ausgeschlossen. Ohne Zufall oder per Doppelklick lassen sie sich abspielen."
+    }
+
+    /// Nach dem Einschalten von Zufall: Gibt es außer dem laufenden Titel nichts Zulässiges, kurz Bescheid geben.
+    private func noteIfNothingLeftForShuffle() {
+        guard queue.shuffleEnabled, queue.upNext.isEmpty, queue.shuffleSkippedCount > 0 else { return }
+        model?.toast("Alle weiteren Titel sind von der Zufallswiedergabe ausgeschlossen – der laufende Titel spielt zu Ende.")
     }
 
     func togglePlay() {
@@ -308,10 +345,17 @@ final class PlayerService: ObservableObject {
         if enable, !queue.isAlbumShuffle, let ctx = albumContext, let cur = queue.currentTrackUid, ctx.count > 1,
            ctx.contains(where: { $0.contains(cur) }) {
             let available = ctx.map { album in album.filter { model?.track($0)?.available ?? false } }
-            queue.replaceAlbums(available, currentTrackUid: cur, shuffle: true, source: queue.source)
+            var q = queue
+            q.reapplyShuffleExclusions(shuffleExcludedUids)
+            q.replaceAlbums(available, currentTrackUid: cur, shuffle: true, source: queue.source)
+            queue = q
         } else {
-            queue.setShuffle(enable)
+            var q = queue
+            q.reapplyShuffleExclusions(shuffleExcludedUids)
+            q.setShuffle(enable)
+            queue = q
         }
+        if enable { noteIfNothingLeftForShuffle() }
         saveState()
     }
 
@@ -322,9 +366,17 @@ final class PlayerService: ObservableObject {
             model?.toast("Keine verfügbaren Titel – ist das Laufwerk angeschlossen?", isError: true)
             return
         }
+        let excluded = shuffleExcludedUids
+        guard PlayQueue.hasShuffleCandidates(available.flatMap { $0 }, excluded: excluded) else {
+            model?.toast("Alle angezeigten Alben sind von der Zufallswiedergabe ausgeschlossen. Ohne Zufall lassen sie sich abspielen.")
+            return
+        }
         albumContext = albums
         finishSession(finished: false)
-        queue.replaceAlbums(available, currentTrackUid: nil, shuffle: true, source: source)
+        var q = queue
+        q.reapplyShuffleExclusions(excluded)
+        q.replaceAlbums(available, currentTrackUid: nil, shuffle: true, source: source)
+        queue = q
         loadCurrent(at: nil, autoplay: true)
     }
 
@@ -419,6 +471,8 @@ final class PlayerService: ObservableObject {
         }
         let missing = queue.items.map(\.trackUid).filter { model.track($0) == nil }
         if !missing.isEmpty { removeFromQueue(uids: missing) }
+        // neue Titel eines ausgeschlossenen Albums sind ab jetzt ebenfalls ausgeschlossen
+        shuffleExclusionsChanged()
     }
 
     // MARK: - Laden und Planen
@@ -563,6 +617,9 @@ final class PlayerService: ObservableObject {
             seekWithoutPlaying(0)
             saveState()
             updateNowPlaying()
+            if queue.shuffleEnabled, queue.repeatMode == .all, queue.shuffleSkippedCount > 0 {
+                model?.toast("Keine Titel mehr für die Zufallswiedergabe – alle übrigen sind ausgeschlossen.")
+            }
         case .none:
             isPlaying = false
         }
@@ -735,7 +792,9 @@ final class PlayerService: ObservableObject {
         guard let state = ResumeRule.restoreOnLaunch(saved, enabled: model.settings.resumeOnLaunch,
                                                       isAvailable: { model.track($0)?.available ?? false },
                                                       durationOf: { model.track($0)?.durationMs }) else { return }
-        queue = state.queue
+        var q = state.queue
+        q.reapplyShuffleExclusions(shuffleExcludedUids)
+        queue = q
         loadCurrent(at: state.positionMs, autoplay: false)
     }
 

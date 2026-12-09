@@ -47,7 +47,8 @@ struct FavoritesView: View {
         } else {
             TrackCollection(context: .favoriteTracks, tracks: model.favoriteTrackList,
                             source: PlaybackSource(kind: .favorites, label: "Favoriten"),
-                            sort: ColumnSorts.spec(ColumnSorts.favoriteTrack, sort: model.settings.favoriteTrackSort) { model.settings.favoriteTrackSort = $0 })
+                            sort: ColumnSorts.spec(ColumnSorts.favoriteTrack, sort: model.settings.favoriteTrackSort) { model.settings.favoriteTrackSort = $0 },
+                            items: model.lists.favoriteTrackItems)
         }
     }
 

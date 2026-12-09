@@ -39,6 +39,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var libraryLoaded = false
     @Published var scanState: ScanState = .idle
 
+    // MARK: Zufallswiedergabe – Ausschlüsse (2.7)
+    /// Einzeln ausgeschlossene Titel und ausgeschlossene Alben (gespeichert in der Datenbank).
+    @Published var shuffleExclusions = ShuffleExclusions()
+    /// Titel und Interpret der ausgeschlossenen Alben (zur Anzeige, falls das Album umbenannt wurde).
+    var shuffleExcludedAlbumInfo: [String: ShuffleExcludedAlbum] = [:]
+    /// Alle Titel, die die Zufallswiedergabe übergeht (einzeln + über ihr Album). Wird zusammen mit
+    /// `shuffleExclusions` bzw. `index` aktualisiert (siehe `updateShuffleExcludedUids`).
+    var shuffleExcludedUids: Set<Int64> = []
+
     // MARK: Abgeleitete Listen (je Bereich gesucht, gefiltert und sortiert)
     /// Alle Listen in einem Wert: Eine Neuberechnung löst genau eine Aktualisierung der Oberfläche aus.
     @Published private(set) var lists = Lists()
@@ -240,9 +249,12 @@ final class AppModel: ObservableObject {
             let history = (try? store.history(limit: 1000)) ?? []
             let folders = (try? store.folders()) ?? []
             let artwork = (try? store.allCustomArtwork()) ?? [:]
+            let exclusions = try? store.shuffleExclusions()
             ArtworkStore.shared.setOverrides(artwork)
             await MainActor.run {
                 self.index = index
+                if let exclusions { self.setLoadedShuffleExclusions(exclusions) }
+                self.updateShuffleExcludedUids()
                 self.favoriteTracks = Dictionary(favs.map { ($0.trackUid, $0.addedAt) }, uniquingKeysWith: { a, _ in a })
                 self.favoriteAlbums = Dictionary(favAlbums.map { ($0.albumKey, $0) }, uniquingKeysWith: { a, _ in a })
                 self.stats = stats
@@ -263,6 +275,11 @@ final class AppModel: ObservableObject {
         stats = (try? store.playStats()) ?? [:]
         playlists = (try? store.playlists()) ?? []
         history = (try? store.history(limit: 1000)) ?? []
+        if let exclusions = try? store.shuffleExclusions() {
+            setLoadedShuffleExclusions(exclusions)
+            updateShuffleExcludedUids()
+            player.shuffleExclusionsChanged()
+        }
         recomputeLists()
     }
 
@@ -273,6 +290,7 @@ final class AppModel: ObservableObject {
     /// Setzt Bibliotheksdaten direkt (Demo-/Snapshot-Modus).
     func setDemoData(tracks: [Track], favorites: [Int64: Int64], favoriteAlbums: [String: FavoriteAlbum], stats: [Int64: PlayStats], playlists: [Playlist], history: [HistoryEntry]) {
         index = LibraryIndex.build(tracks)
+        updateShuffleExcludedUids()
         favoriteTracks = favorites
         self.favoriteAlbums = favoriteAlbums
         self.stats = stats
@@ -341,6 +359,9 @@ final class AppModel: ObservableObject {
 
     struct Lists {
         var tracks: [Track] = []
+        /// 2.7: Einträge der Titelliste, im Hintergrund gebildet (nicht bei jeder Aktualisierung der Oberfläche).
+        var trackItems: [TrackListItem] = []
+        var favoriteTrackItems: [TrackListItem] = []
         var albums: [AlbumInfo] = []
         var trackSections: [LibrarySectionRun]?
         var albumSections: [LibrarySectionRun]?
@@ -377,6 +398,7 @@ final class AppModel: ObservableObject {
         var filteredTracks = tt.isEmpty ? available : available.filter { TextNorm.matchesAll(tt, idx.trackSearchText[$0.uid] ?? "") }
         if let f = active(.tracks) { filteredTracks = LibraryFiltering.tracks(filteredTracks, f, ctx) }
         out.tracks = Sorting.tracks(filteredTracks, sort: s.trackSort, stats: st)
+        out.trackItems = TrackListItem.plain(out.tracks)
         out.trackSections = LibrarySectioning.tracks(out.tracks, sort: s.trackSort)
 
         out.unfilteredCount[.albums] = idx.albums.count
@@ -425,6 +447,7 @@ final class AppModel: ObservableObject {
         var favTracksFiltered = ft.isEmpty ? favTracks : favTracks.filter { TextNorm.matchesAll(ft, idx.trackSearchText[$0.uid] ?? "") }
         if let f = active(.favoriteTracks) { favTracksFiltered = LibraryFiltering.tracks(favTracksFiltered, f, ctx) }
         out.favoriteTracks = Sorting.favoriteTracks(favTracksFiltered, sort: s.favoriteTrackSort, addedAt: favs)
+        out.favoriteTrackItems = TrackListItem.plain(out.favoriteTracks)
         let favAlbumInfos = favAlbums.keys.compactMap { idx.albumByKey[$0] }
         out.unfilteredCount[.favoriteAlbums] = favAlbumInfos.count
         var favAlbumsFiltered = ft.isEmpty ? favAlbumInfos : favAlbumInfos.filter { TextNorm.matchesAll(ft, idx.albumSearchText[$0.key] ?? "") }

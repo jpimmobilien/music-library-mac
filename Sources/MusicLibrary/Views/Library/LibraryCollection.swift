@@ -66,6 +66,8 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
     @Environment(\.libraryTopChrome) private var topChrome
     @Environment(\.libraryMarqueeTail) private var marqueeTail
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.librarySectionTracker) private var sectionTracker
+    @Environment(\.libraryScrollAnchor) private var scrollAnchor
     let context: LibraryViewContext
     let elements: [Element]
     let options: LibraryViewOptions
@@ -82,6 +84,8 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
     @State private var dropTarget: String?
     @State private var owner = UUID()
     @StateObject private var marquee = MarqueeController<String>()
+    /// 2.7: sichtbarer Bereich der virtualisierten Ansicht.
+    @StateObject private var scrollViewport = VirtualViewport()
 
     var body: some View {
         let generation = configureMarquee(layoutGeneration())
@@ -94,8 +98,10 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
             }
         }
         .onChange(of: selection) { ids in publishSelection(ids) }
-        .onChange(of: elements.map(\.id)) { ids in
+        // nur bei bestehender Auswahl über alle Kennungen gehen (sonst bei jeder Aktualisierung alle Einträge)
+        .onChange(of: selection.isEmpty ? [] : elements.map(\.id)) { ids in
             // nach Suche/Filter/Neueinlesen: nur noch vorhandene Einträge bleiben gewählt
+            guard !selection.isEmpty else { return }
             let valid = selection.intersection(ids)
             if valid != selection { selection = valid } else if !selection.isEmpty { publishSelection(selection) }
         }
@@ -104,37 +110,69 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
         .modifier(SectionRunsPublisher(runs: options.mode == .coverFlow ? nil : sections))
     }
 
-    /// Einträge – mit Abschnitts-Überschriften, wenn die Sortierung Abschnitte bildet.
-    @ViewBuilder
-    private func entries<V: View>(gridSpacing: CGFloat? = nil, @ViewBuilder _ make: @escaping (Int, Element) -> V) -> some View {
-        if let runs = sections, !runs.isEmpty {
-            let list = elements
-            ForEach(runs) { run in
-                Section {
-                    ForEach(run.slots(count: list.count, id: { list[$0].id })) { slot in
-                        make(slot.index, list[slot.index])
-                    }
-                } header: {
-                    LibrarySectionHeader(run: run, countText: sectionCount(run.count), first: run.range.lowerBound == 0, gridSpacing: gridSpacing)
-                }
-            }
+    // MARK: Geometrie (2.7)
+
+    private var sectionRanges: [Range<Int>]? { sections.map { $0.map(\.range) } }
+
+    /// Container mit Auswahlrahmen, Abschnittsanzeige und Anker für die Scrollposition.
+    private func virtual<Item: View>(_ geometry: VirtualGeometry, gridSpacing: CGFloat? = nil,
+                                     @ViewBuilder item: @escaping (Int) -> Item) -> some View {
+        let list = elements
+        let runs = sections ?? []
+        let countText = sectionCount
+        marquee.useGeometry(geometry) { list[$0].id }
+        if let tracker = sectionTracker, geometry.layout.hasHeaders {
+            let titles = runs.map(\.title)
+            let layout = geometry.layout
+            scrollViewport.onVisibleChange = { [weak tracker] rect in tracker?.update(visible: rect, layout: layout, titles: titles) }
         } else {
-            ForEach(Array(elements.enumerated()), id: \.element.id) { index, element in
-                make(index, element)
-            }
+            scrollViewport.onVisibleChange = nil
         }
+        scrollAnchor?.offer(viewport: scrollViewport, geometry: geometry, idAt: { AnyHashable(list[$0].id) },
+                            indexOf: { key in list.firstIndex { AnyHashable($0.id) == key } })
+        return VirtualCollection(geometry: geometry, id: { list[$0].id }, item: item, header: { s in
+            if runs.indices.contains(s) {
+                LibrarySectionHeader(run: runs[s], countText: countText(runs[s].count), first: s == 0,
+                                     gridSpacing: gridSpacing, reportsPosition: false)
+            }
+        }, viewport: scrollViewport)
+        .marqueeContainer(marquee)
+    }
+
+    /// Zeilen untereinander bzw. in mehreren Spalten (Liste) – Überschriften wie bisher mit Luft davor.
+    private func listGeometry(rowHeight: CGFloat, columns: Int = 1, columnSpacing: CGFloat = 0) -> VirtualGeometry {
+        let metrics = VirtualLayout.Metrics(
+            columns: columns,
+            rowHeight: Double(rowHeight),
+            headerHeight: Double(SectionHeaderMetrics.height(first: false, gridSpacing: nil)),
+            firstHeaderHeight: Double(SectionHeaderMetrics.height(first: true, gridSpacing: nil))
+        )
+        return VirtualGeometry(layout: VirtualLayout(itemCount: elements.count, metrics: metrics, sections: sectionRanges),
+                               columns: VirtualColumns(fixedWidth: nil, spacing: columnSpacing))
     }
 
     // MARK: Raster
 
     private func grid(_ generation: Int) -> some View {
         let metrics = TileMetrics(options: options, available: TileMetrics.available(viewport), scale: displayScale)
-        return LazyVGrid(columns: metrics.columns, alignment: .leading, spacing: metrics.rowSpacing) {
-            entries(gridSpacing: metrics.rowSpacing) { index, element in
-                tile(index, element, metrics.style, generation)
-            }
+        let s = metrics.rowSpacing
+        // Genre-Karten tragen den Namen im Bild – dann ist die Kachel nur so hoch wie das Cover.
+        let captionsBelow = !(elements.first.map { makeItem($0).titleInside } ?? false)
+        let layoutMetrics = VirtualLayout.Metrics(
+            columns: metrics.columnCount,
+            rowHeight: Double(metrics.style.tileHeight(width: metrics.tileWidth, captionsBelow: captionsBelow)),
+            rowSpacing: Double(s),
+            headerHeight: Double(SectionHeaderMetrics.height(first: false, gridSpacing: s)),
+            firstHeaderHeight: Double(SectionHeaderMetrics.height(first: true, gridSpacing: s)),
+            headerGap: Double(s),
+            sectionGap: Double(s)
+        )
+        let geometry = VirtualGeometry(layout: VirtualLayout(itemCount: elements.count, metrics: layoutMetrics, sections: sectionRanges),
+                                       columns: VirtualColumns(fixedWidth: metrics.tileWidth, spacing: metrics.spacing))
+        let all = elements
+        return virtual(geometry, gridSpacing: s) { index in
+            tile(index, all[index], metrics.style, generation)
         }
-        .marqueeContainer(marquee)
         .padding(.top, 8)
     }
 
@@ -158,15 +196,10 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
     private func list(_ generation: Int) -> some View {
         // Spaltenzahl aus der Fensterbreite (nicht aus der Inhaltsbreite – siehe `TileMetrics.columns`)
         let count = max(1, Int((TileMetrics.available(viewport) + 18) / (330 + 18)))
-        let columns = TileMetrics.flexibleForComparison
-            ? [GridItem(.adaptive(minimum: 330), spacing: 18, alignment: .top)]
-            : Array(repeating: GridItem(.flexible(minimum: 200), spacing: 18, alignment: .top), count: count)
-        return LazyVGrid(columns: columns, alignment: .leading, spacing: 0) {
-            entries { index, element in
-                row(index, element, generation)
-            }
+        let all = elements
+        return virtual(listGeometry(rowHeight: 62, columns: count, columnSpacing: 18)) { index in
+            row(index, all[index], generation)
         }
-        .marqueeContainer(marquee)
         .padding(.top, 4)
     }
 
@@ -191,14 +224,12 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
         let wanted = options.columns.filter { $0 != context.primaryColumn }
         let columns = TableLayout.fit(wanted, available: TableLayout.available(viewport))
         let widths: [CGFloat] = columns.map { CGFloat($0.defaultWidth) }
+        let all = elements
         return VStack(spacing: 0) {
             DetailTableHeader(context: context, columns: columns, widths: widths, sort: table?.sort ?? TableSortSpec.unsorted)
-            LazyVStack(spacing: 0) {
-                entries { index, element in
-                    tableRow(index, element, columns, widths, generation)
-                }
+            virtual(listGeometry(rowHeight: 42)) { index in
+                tableRow(index, all[index], columns, widths, generation)
             }
-            .marqueeContainer(marquee)
         }
         .padding(.top, 4)
     }
@@ -248,7 +279,6 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
     @ViewBuilder
     private func interactive<V: View>(_ view: V, index: Int, item: LibraryItem, generation: Int) -> some View {
         let base = view
-            .background(frameReporter(item, generation))
             .contentShape(Rectangle())
             .onTapGesture { click(index, item) }
             .contextMenu { menu(menuTarget(item)) }
@@ -261,14 +291,6 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
             }
         } else {
             base
-        }
-    }
-
-    /// Rahmen für den Auswahlrahmen melden (nur auswählbare Einträge).
-    @ViewBuilder
-    private func frameReporter(_ item: LibraryItem, _ generation: Int) -> some View {
-        if item.selectable {
-            MarqueeFrameReporter(id: item.id, generation: generation, controller: marquee)
         }
     }
 
@@ -316,13 +338,15 @@ struct LibraryCollection<Element: Identifiable, MenuContent: View>: View where E
         return generation
     }
 
-    /// Ändert sich etwas an Einträgen, Reihenfolge, Größe oder Ansicht, werden die Rahmen neu gemeldet.
+    /// Kennung des Aufbaus für den Auswahlrahmen. Seit 2.7 liefert die berechnete Geometrie die Rahmen – hier
+    /// genügt ein kleiner Wert (früher: alle Kennungen bei jeder Aktualisierung).
     private func layoutGeneration() -> Int {
         var h = Hasher()
         h.combine(options)
         h.combine(viewport.width)
         h.combine(elements.count)
-        for element in elements { h.combine(element.id) }
+        h.combine(elements.first?.id)
+        h.combine(elements.last?.id)
         return h.finalize()
     }
 
@@ -510,6 +534,11 @@ struct CollectionTile: View, Equatable {
         }
         favoriteControl
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        if item.shuffleExcluded {
+            ShuffleExcludedBadge(compact: style.compact)
+                .padding(pad)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
     }
 
     private var playButton: some View {
@@ -592,7 +621,9 @@ struct CollectionTile: View, Equatable {
         }
         .multilineTextAlignment(item.circle ? .center : .leading)
         .frame(maxWidth: .infinity, alignment: frameAlign)
-        .padding(.top, style.compact ? 5 : 8)
+        // 2.7: feste Höhe – alle Kacheln einer Übersicht sind gleich hoch (exakte Geometrie)
+        .frame(height: style.captionLinesHeight, alignment: .top)
+        .padding(.top, style.captionTopPadding)
     }
 
     private var accessibilityText: String {
@@ -664,6 +695,7 @@ struct CollectionRow: View, Equatable {
                     .foregroundColor(item.current ? colors.accentText : colors.textPrimary)
                     .lineLimit(1)
                 if item.automatic { Icon(Icons.autoAwesome, size: 12, color: colors.accent) }
+                if item.shuffleExcluded { ShuffleExcludedMark(size: 12) }
             }
             if let subtitle = item.subtitle {
                 Text(subtitle)
@@ -826,6 +858,7 @@ struct DetailTableRow: View, Equatable {
                 .foregroundColor(item.current ? colors.accentText : (unavailable ? colors.textTertiary : colors.textPrimary))
                 .lineLimit(1)
             if item.automatic { Icon(Icons.autoAwesome, size: 11, color: colors.accent) }
+            if item.shuffleExcluded { ShuffleExcludedMark(size: 11) }
             if unavailable {
                 Text("nicht verfügbar")
                     .textStyle(Typo.labelSmall)

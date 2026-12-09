@@ -364,6 +364,8 @@ final class MarqueeController<ID: Hashable>: ObservableObject, MarqueeTarget {
 
     private var frames: [ID: CGRect] = [:]
     private var generation = 0
+    /// 2.7: Geometrie eines virtualisierten Containers (ersetzt die gemeldeten Rahmen).
+    var geometryQuery: MarqueeGeometryQuery<ID>?
     private var origin: CGPoint = .zero
     private var base: Set<ID> = []
     private var toggles = false
@@ -403,7 +405,8 @@ final class MarqueeController<ID: Hashable>: ObservableObject, MarqueeTarget {
     }
 
     func itemHit(at point: CGPoint) -> Bool {
-        frames.values.contains { $0.contains(point) }
+        if let geometryQuery { return geometryQuery.hit(point, anchorView?.bounds.width ?? 0) }
+        return frames.values.contains { $0.contains(point) }
     }
 
     func marqueeBegan(at point: CGPoint, modifiers: NSEvent.ModifierFlags) {
@@ -420,7 +423,11 @@ final class MarqueeController<ID: Hashable>: ObservableObject, MarqueeTarget {
                           width: abs(point.x - origin.x), height: abs(point.y - origin.y))
         band.rect = rect
         var hits = Set<ID>()
-        for (id, frame) in frames where frame.intersects(rect) { hits.insert(id) }
+        if let geometryQuery {
+            hits = geometryQuery.ids(rect, anchorView?.bounds.width ?? 0)
+        } else {
+            for (id, frame) in frames where frame.intersects(rect) { hits.insert(id) }
+        }
         guard hits != lastHits else { return }
         lastHits = hits
         apply(toggles ? base.symmetricDifference(hits) : base.union(hits))
@@ -435,6 +442,13 @@ final class MarqueeController<ID: Hashable>: ObservableObject, MarqueeTarget {
     func emptyClick() {
         if !selection().isEmpty { apply([]) }
     }
+}
+
+/// 2.7: Treffer und Rahmen aus einer berechneten Geometrie (Punkt bzw. Rechteck in Container-Koordinaten, Breite
+/// des Containers).
+struct MarqueeGeometryQuery<ID: Hashable> {
+    let hit: (CGPoint, CGFloat) -> Bool
+    let ids: (CGRect, CGFloat) -> Set<ID>
 }
 
 // MARK: - Bausteine für die Ansichten

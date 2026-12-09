@@ -52,6 +52,9 @@ struct LibraryScaffold<Content: View, Actions: View, Toolbar: View>: View {
     @State private var titleWidth: CGFloat = 0
     @State private var chrome = ScrollChromeState()
     @StateObject private var sectionTracker = LibrarySectionTracker()
+    /// 2.7: Scrollposition merken und wiederherstellen (Kennung von `SectionHost`).
+    @Environment(\.libraryScrollKey) private var scrollKey
+    @State private var scrollAnchors = ScrollAnchorSource()
 
     init(title: String, onBack: (() -> Void)? = nil, edgeToEdgeTop: Bool = false,
          @ViewBuilder actions: @escaping () -> Actions, @ViewBuilder toolbar: @escaping () -> Toolbar,
@@ -80,6 +83,7 @@ struct LibraryScaffold<Content: View, Actions: View, Toolbar: View>: View {
             .environment(\.libraryViewport, Self.quantized(outer.size))
             .environment(\.libraryTopChrome, pinsToolbar ? Chrome.contentTop + Chrome.toolbarRow : Chrome.contentTop)
             .environment(\.librarySectionTracker, pinsToolbar ? sectionTracker : nil)
+            .environment(\.libraryScrollAnchor, scrollAnchors)
             .onAppear { sectionTracker.threshold = Chrome.contentTop + Chrome.toolbarRow }
         }
     }
@@ -102,7 +106,14 @@ struct LibraryScaffold<Content: View, Actions: View, Toolbar: View>: View {
             }
             .padding(.top, edgeToEdgeTop ? 0 : Chrome.contentTop)
             .padding(.bottom, Chrome.contentBottom(miniPlayer: player.current != nil) + 12)
-            .background(alignment: .topLeading) { LibraryScrollSeedReader().frame(width: 1, height: 1) }
+            .background(alignment: .topLeading) {
+                ZStack {
+                    LibraryScrollSeedReader()
+                    LibraryScrollMemoryReader(key: scrollKey, anchors: scrollAnchors,
+                                              topInset: pinsToolbar ? Chrome.contentTop + Chrome.toolbarRow : Chrome.contentTop)
+                }
+                .frame(width: 1, height: 1)
+            }
         }
         .coordinateSpace(name: "scaffold")
         .onPreferenceChange(ScrollOffsetKey.self) { y in

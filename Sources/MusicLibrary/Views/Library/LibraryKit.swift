@@ -274,6 +274,8 @@ struct LibraryItem: Identifiable, Equatable {
     var acceptsDrop: Bool = false
     /// Lässt sich auswählen (⌘-Klick, Auswahlrahmen)? Nicht z. B. „Neue Playlist …“.
     var selectable: Bool = true
+    /// 2.7: von der Zufallswiedergabe ausgeschlossen (dezente Kennzeichnung).
+    var shuffleExcluded: Bool = false
 }
 
 /// Darstellung eines `LibraryArt`.
@@ -338,6 +340,30 @@ struct TileStyle: Equatable {
     var showSecondary: Bool
     var showDetails: Bool
     var artworkSize: ArtworkSize
+}
+
+extension TileStyle {
+    /// Höhe einer einzeiligen Textzeile in dieser Schrift (wie SwiftUI sie setzt, auf halbe Punkte gerundet).
+    static func lineHeight(_ font: NSFont) -> CGFloat {
+        ((font.ascender - font.descender + font.leading) * 2).rounded(.up) / 2
+    }
+
+    var captionTopPadding: CGFloat { compact ? 5 : 8 }
+
+    /// 2.7: Feste Höhe der Beschriftung unter dem Cover (ohne Abstand nach oben) – mit Platz für alle Zeilen, die
+    /// die Ansicht zeigt, auch wenn bei einem Eintrag eine fehlt. So sind alle Kacheln gleich hoch und die
+    /// Geometrie der Übersicht steht vorab fest.
+    var captionLinesHeight: CGFloat {
+        var h = Self.lineHeight(compact ? Typo.nsInter(12, .semibold) : Typo.titleSmall.nsFont)
+        if showSecondary { h += 1 + Self.lineHeight(Typo.nsInter(compact ? 10.5 : 11.5, .regular)) }
+        if showDetails { h += 1 + Self.lineHeight(Typo.labelSmall.nsFont) }
+        return h
+    }
+
+    /// Höhe einer Kachel mit Cover der Breite `width` (Beschriftung darunter oder – Genre-Karten – im Bild).
+    func tileHeight(width: CGFloat, captionsBelow: Bool) -> CGFloat {
+        width + (captionsBelow ? captionTopPadding + captionLinesHeight : 0)
+    }
 }
 
 /// Kachelbreite, Abstand und Stil aus den Ansichtsoptionen (Raster und kompaktes Raster).
@@ -599,7 +625,8 @@ enum LibraryItems {
             art: .track(model.index.coverTrackOf(a)),
             favorite: model.isAlbumFavorite(a.key),
             current: current,
-            trackUids: a.trackUids
+            trackUids: a.trackUids,
+            shuffleExcluded: model.isAlbumShuffleExcluded(a.key)
         )
     }
 
@@ -633,7 +660,7 @@ enum LibraryItems {
         )
     }
 
-    static func track(_ t: Track, favorite: Bool, current: Bool) -> LibraryItem {
+    static func track(_ t: Track, favorite: Bool, current: Bool, shuffleExcluded: Bool = false) -> LibraryItem {
         LibraryItem(
             id: String(t.uid),
             title: t.displayTitle,
@@ -642,7 +669,8 @@ enum LibraryItems {
             art: .track(t),
             favorite: favorite,
             current: current,
-            trackUids: [t.uid]
+            trackUids: [t.uid],
+            shuffleExcluded: shuffleExcluded
         )
     }
 

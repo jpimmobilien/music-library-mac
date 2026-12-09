@@ -75,6 +75,11 @@ final class LibrarySectionTracker: ObservableObject {
     private func set(_ title: String?) {
         if title != current { current = title }
     }
+
+    /// 2.7: Abschnitt direkt setzen (virtualisierte Container berechnen ihn aus ihrer Geometrie).
+    func setDirect(_ title: String?) {
+        set(title)
+    }
 }
 
 private struct LibrarySectionTrackerKey: EnvironmentKey {
@@ -89,6 +94,28 @@ extension EnvironmentValues {
     }
 }
 
+/// Feste Maße der Abschnittsüberschriften (2.7): Die virtualisierten Übersichten berechnen ihre Geometrie vorab.
+enum SectionHeaderMetrics {
+    /// Höhe der Textzeile (Schrift „headlineSmall“) – aus den Schriftmaßen, auf halbe Punkte gerundet.
+    static let lineHeight: CGFloat = {
+        let f = Typo.headlineSmall.nsFont
+        return max(20, ((f.ascender - f.descender + f.leading) * 2).rounded(.up) / 2)
+    }()
+
+    static func topPadding(first: Bool, gridSpacing: CGFloat?) -> CGFloat {
+        gridSpacing == nil ? (first ? 6 : 26) : (first ? 0 : 6)
+    }
+
+    static func bottomPadding(gridSpacing: CGFloat?) -> CGFloat {
+        gridSpacing.map { min(0, 14 - $0) } ?? 10
+    }
+
+    /// Gesamthöhe einer Überschrift samt Abständen (wie bisher: in Listen 26 pt Luft davor, im Raster weniger).
+    static func height(first: Bool, gridSpacing: CGFloat?) -> CGFloat {
+        topPadding(first: first, gridSpacing: gridSpacing) + lineHeight + bottomPadding(gridSpacing: gridSpacing)
+    }
+}
+
 /// Überschrift eines Abschnitts: großes Datum, leise Anzahl, feine Linie bis zum Rand.
 struct LibrarySectionHeader: View {
     @Environment(\.musicColors) private var colors
@@ -100,6 +127,8 @@ struct LibrarySectionHeader: View {
     /// Zeilenabstand des umgebenden Rasters (nil = Liste ohne Abstand). Das Raster setzt diesen Abstand auch
     /// über und unter die Überschrift; er wird hier ausgeglichen, damit die Überschrift nah an ihren Kacheln steht.
     var gridSpacing: CGFloat? = nil
+    /// Lage an den Tracker melden (nur außerhalb virtualisierter Container nötig).
+    var reportsPosition = true
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -117,10 +146,11 @@ struct LibrarySectionHeader: View {
                 .frame(maxWidth: .infinity)
                 .alignmentGuide(.firstTextBaseline) { d in d[.bottom] + 5 }
         }
-        .padding(.top, gridSpacing == nil ? (first ? 6 : 26) : (first ? 0 : 6))
-        .padding(.bottom, gridSpacing.map { min(0, 14 - $0) } ?? 10)
+        .frame(height: SectionHeaderMetrics.lineHeight)
+        .padding(.top, SectionHeaderMetrics.topPadding(first: first, gridSpacing: gridSpacing))
+        .padding(.bottom, SectionHeaderMetrics.bottomPadding(gridSpacing: gridSpacing))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(SectionPositionReporter(id: run.id, tracker: tracker))
+        .background(SectionPositionReporter(id: run.id, tracker: reportsPosition ? tracker : nil))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }

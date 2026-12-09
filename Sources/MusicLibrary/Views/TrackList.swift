@@ -126,6 +126,8 @@ struct TrackListView: View {
     @Environment(\.libraryViewport) private var viewport
     @Environment(\.libraryTopChrome) private var topChrome
     @Environment(\.libraryMarqueeTail) private var marqueeTail
+    @Environment(\.librarySectionTracker) private var sectionTracker
+    @Environment(\.libraryScrollAnchor) private var scrollAnchor
 
     let items: [TrackListItem]
     let config: TrackListConfig
@@ -139,6 +141,8 @@ struct TrackListView: View {
     @State private var explicitSelection = false
     @State private var owner = UUID()
     @StateObject private var marquee = MarqueeController<Int64>()
+    /// 2.7: sichtbarer Bereich der virtualisierten Liste.
+    @StateObject private var scrollViewport = VirtualViewport()
 
     var body: some View {
         let generation = configureMarquee(layoutGeneration())
@@ -149,7 +153,9 @@ struct TrackListView: View {
             case .tiles(let metrics): tiles(metrics, generation)
             }
         }
-        .onChange(of: items.map(\.id)) { ids in
+        // nur bei bestehender Auswahl über alle Kennungen gehen (sonst bei jeder Aktualisierung 10.000 Einträge)
+        .onChange(of: selection.isEmpty ? [] : items.map(\.id)) { ids in
+            guard !selection.isEmpty else { return }
             let valid = selection.intersection(ids)
             if valid != selection { selection = valid } else { publishSelection() }
         }
@@ -159,25 +165,58 @@ struct TrackListView: View {
         .modifier(SectionRunsPublisher(runs: sections))
     }
 
-    /// Einträge – mit Abschnitts-Überschriften, wenn die Sortierung Abschnitte bildet.
-    @ViewBuilder
-    private func entries<V: View>(gridSpacing: CGFloat? = nil, @ViewBuilder _ make: @escaping (Int, TrackListItem) -> V) -> some View {
-        if let runs = sections, !runs.isEmpty {
-            let list = items
-            ForEach(runs) { run in
-                Section {
-                    ForEach(run.slots(count: list.count, id: { list[$0].id })) { slot in
-                        make(slot.index, list[slot.index])
-                    }
-                } header: {
-                    LibrarySectionHeader(run: run, countText: Formatting.tracks(run.count), first: run.range.lowerBound == 0, gridSpacing: gridSpacing)
-                }
-            }
+    // MARK: Geometrie (2.7)
+
+    private var sectionRanges: [Range<Int>]? { sections.map { $0.map(\.range) } }
+
+    /// Zeilen untereinander (Listen und Detailliste) – Überschriften wie bisher mit Luft davor.
+    private func listGeometry(rowHeight: CGFloat) -> VirtualGeometry {
+        let metrics = VirtualLayout.Metrics(
+            rowHeight: Double(rowHeight),
+            headerHeight: Double(SectionHeaderMetrics.height(first: false, gridSpacing: nil)),
+            firstHeaderHeight: Double(SectionHeaderMetrics.height(first: true, gridSpacing: nil))
+        )
+        return VirtualGeometry(layout: VirtualLayout(itemCount: items.count, metrics: metrics, sections: sectionRanges), columns: VirtualColumns())
+    }
+
+    /// Kacheln: feste Spalten, alle Kacheln gleich hoch.
+    private func tileGeometry(_ m: TileMetrics) -> VirtualGeometry {
+        let s = m.rowSpacing
+        let metrics = VirtualLayout.Metrics(
+            columns: m.columnCount,
+            rowHeight: Double(m.style.tileHeight(width: m.tileWidth, captionsBelow: true)),
+            rowSpacing: Double(s),
+            headerHeight: Double(SectionHeaderMetrics.height(first: false, gridSpacing: s)),
+            firstHeaderHeight: Double(SectionHeaderMetrics.height(first: true, gridSpacing: s)),
+            headerGap: Double(s),
+            sectionGap: Double(s)
+        )
+        return VirtualGeometry(layout: VirtualLayout(itemCount: items.count, metrics: metrics, sections: sectionRanges),
+                               columns: VirtualColumns(fixedWidth: m.tileWidth, spacing: m.spacing))
+    }
+
+    /// Container mit Auswahlrahmen, Abschnittsanzeige und Anker für die Scrollposition.
+    private func virtual<Item: View>(_ geometry: VirtualGeometry, gridSpacing: CGFloat? = nil,
+                                     @ViewBuilder item: @escaping (Int) -> Item) -> some View {
+        let list = items
+        let runs = sections ?? []
+        marquee.useGeometry(geometry) { list[$0].id }
+        if let tracker = sectionTracker, geometry.layout.hasHeaders {
+            let titles = runs.map(\.title)
+            let layout = geometry.layout
+            scrollViewport.onVisibleChange = { [weak tracker] rect in tracker?.update(visible: rect, layout: layout, titles: titles) }
         } else {
-            ForEach(Array(items.enumerated()), id: \.element.id) { position, item in
-                make(position, item)
-            }
+            scrollViewport.onVisibleChange = nil
         }
+        scrollAnchor?.offer(viewport: scrollViewport, geometry: geometry, idAt: { AnyHashable(list[$0].id) },
+                            indexOf: { key in list.firstIndex { AnyHashable($0.id) == key } })
+        return VirtualCollection(geometry: geometry, id: { list[$0].id }, item: item, header: { s in
+            if runs.indices.contains(s) {
+                LibrarySectionHeader(run: runs[s], countText: Formatting.tracks(runs[s].count), first: s == 0,
+                                     gridSpacing: gridSpacing, reportsPosition: false)
+            }
+        }, viewport: scrollViewport)
+        .marqueeContainer(marquee)
     }
 
     // MARK: Anordnungen
@@ -185,75 +224,75 @@ struct TrackListView: View {
     private func rows(_ generation: Int) -> some View {
         let style = TrackRowStyle(config)
         let currentUid = player.current?.uid
-        return LazyVStack(spacing: 0) {
-            entries { position, item in
-                let uid = item.track.uid
-                let current = currentUid == uid
-                let row = TrackRowView(
-                    track: item.track,
-                    position: position,
-                    style: style,
-                    trailing: config.trailingText?(item.track),
-                    selected: selection.contains(item.id),
-                    current: current,
-                    playing: current && player.isPlaying,
-                    favorite: model.isFavorite(uid),
-                    dropAbove: dropTarget == item.id,
-                    toggleFavorite: { model.toggleFavorite([uid]) }
-                )
-                interactive(row.equatable(), position: position, item: item, generation: generation)
-            }
+        let list = items
+        return virtual(listGeometry(rowHeight: style.showArtwork ? Metrics.trackRowHeight : 44)) { position in
+            let item = list[position]
+            let uid = item.track.uid
+            let current = currentUid == uid
+            let row = TrackRowView(
+                track: item.track,
+                position: position,
+                style: style,
+                trailing: config.trailingText?(item.track),
+                selected: selection.contains(item.id),
+                current: current,
+                playing: current && player.isPlaying,
+                favorite: model.isFavorite(uid),
+                dropAbove: dropTarget == item.id,
+                shuffleExcluded: model.isShuffleExcluded(uid),
+                toggleFavorite: { model.toggleFavorite([uid]) }
+            )
+            interactive(row.equatable(), position: position, item: item, generation: generation)
         }
-        .marqueeContainer(marquee)
     }
 
     private func table(_ spec: TrackTableSpec, _ generation: Int) -> some View {
         let widths: [CGFloat] = spec.columns.map { CGFloat($0.defaultWidth) }
         let currentUid = player.current?.uid
+        let list = items
         return VStack(spacing: 0) {
             DetailTableHeader(context: spec.context, columns: spec.columns, widths: widths, sort: spec.sort)
-            LazyVStack(spacing: 0) {
-                entries { position, item in
-                    let track = item.track
-                    let current = currentUid == track.uid
-                    let stats = model.stats[track.uid]
-                    let row = DetailTableRow(
-                        item: LibraryItems.track(track, favorite: model.isFavorite(track.uid), current: current),
-                        cells: spec.columns.map { TrackCells.value(track, $0, stats: stats) },
-                        columns: spec.columns,
-                        widths: widths,
-                        selected: selection.contains(item.id),
-                        unavailable: !track.available,
-                        dropAbove: dropTarget == item.id,
-                        playing: current && player.isPlaying,
-                        onFavorite: { model.toggleFavorite([track.uid]) }
-                    )
-                    interactive(row.equatable(), position: position, item: item, generation: generation)
-                }
+            virtual(listGeometry(rowHeight: 42)) { position in
+                let item = list[position]
+                let track = item.track
+                let current = currentUid == track.uid
+                let stats = model.stats[track.uid]
+                let row = DetailTableRow(
+                    item: LibraryItems.track(track, favorite: model.isFavorite(track.uid), current: current,
+                                             shuffleExcluded: model.isShuffleExcluded(track.uid)),
+                    cells: spec.columns.map { TrackCells.value(track, $0, stats: stats) },
+                    columns: spec.columns,
+                    widths: widths,
+                    selected: selection.contains(item.id),
+                    unavailable: !track.available,
+                    dropAbove: dropTarget == item.id,
+                    playing: current && player.isPlaying,
+                    onFavorite: { model.toggleFavorite([track.uid]) }
+                )
+                interactive(row.equatable(), position: position, item: item, generation: generation)
             }
-            .marqueeContainer(marquee)
         }
         .padding(.top, 4)
     }
 
     private func tiles(_ metrics: TileMetrics, _ generation: Int) -> some View {
         let currentUid = player.current?.uid
-        return LazyVGrid(columns: metrics.columns, alignment: .leading, spacing: metrics.rowSpacing) {
-            entries(gridSpacing: metrics.rowSpacing) { position, item in
-                let track = item.track
-                let current = currentUid == track.uid
-                let tile = CollectionTile(
-                    item: LibraryItems.track(track, favorite: model.isFavorite(track.uid), current: current),
-                    style: metrics.style,
-                    selected: selection.contains(item.id),
-                    playing: current && player.isPlaying,
-                    onPlay: { play(from: position) },
-                    onFavorite: { model.toggleFavorite([track.uid]) }
-                )
-                interactive(tile.equatable(), position: position, item: item, generation: generation)
-            }
+        let list = items
+        return virtual(tileGeometry(metrics), gridSpacing: metrics.rowSpacing) { position in
+            let item = list[position]
+            let track = item.track
+            let current = currentUid == track.uid
+            let tile = CollectionTile(
+                item: LibraryItems.track(track, favorite: model.isFavorite(track.uid), current: current,
+                                         shuffleExcluded: model.isShuffleExcluded(track.uid)),
+                style: metrics.style,
+                selected: selection.contains(item.id),
+                playing: current && player.isPlaying,
+                onPlay: { play(from: position) },
+                onFavorite: { model.toggleFavorite([track.uid]) }
+            )
+            interactive(tile.equatable(), position: position, item: item, generation: generation)
         }
-        .marqueeContainer(marquee)
         .padding(.top, 8)
     }
 
@@ -262,7 +301,6 @@ struct TrackListView: View {
     @ViewBuilder
     private func interactive<V: View>(_ view: V, position: Int, item: TrackListItem, generation: Int) -> some View {
         let base = view
-            .background(MarqueeFrameReporter(id: item.id, generation: generation, controller: marquee))
             .contentShape(Rectangle())
             .onTapGesture { click(position, item) }
             .contextMenu { contextMenu(for: item) }
@@ -326,28 +364,14 @@ struct TrackListView: View {
         return generation
     }
 
-    /// Ändert sich etwas an Einträgen, Reihenfolge oder Anordnung, werden die Zeilenrahmen neu gemeldet.
+    /// Kennung des Aufbaus für den Auswahlrahmen. Seit 2.7 liefert die berechnete Geometrie die Rahmen – hier
+    /// genügt ein kleiner Wert (früher: alle 10.000 Kennungen bei jeder Aktualisierung).
     private func layoutGeneration() -> Int {
         var h = Hasher()
         h.combine(viewport.width)
-        switch layout {
-        case .rows:
-            h.combine(0)
-            h.combine(config.showArtwork)
-            h.combine(config.albumColumnWidth ?? -1)
-        case .table(let spec):
-            h.combine(1)
-            h.combine(spec.columns)
-        case .tiles(let metrics):
-            h.combine(2)
-            h.combine(metrics.columnCount)
-            h.combine(metrics.tileWidth)
-            h.combine(metrics.spacing)
-            h.combine(metrics.style.showSecondary)
-            h.combine(metrics.style.showDetails)
-        }
         h.combine(items.count)
-        for item in items { h.combine(item.id) }
+        h.combine(items.first?.id)
+        h.combine(items.last?.id)
         return h.finalize()
     }
 
@@ -508,6 +532,7 @@ struct TrackMenuItems: View {
             Button(allFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen") {
                 model.setFavorite(uids, !allFavorite)
             }
+            ShuffleTrackMenuItem(uids: uids)
         }
         Group {
             if let single {
@@ -572,12 +597,15 @@ struct TrackRowView: View, Equatable {
     let playing: Bool
     let favorite: Bool
     var dropAbove: Bool = false
+    /// 2.7: von der Zufallswiedergabe ausgeschlossen (einzeln oder über das Album).
+    var shuffleExcluded: Bool = false
     let toggleFavorite: () -> Void
     @State private var hover = false
 
     static func == (a: TrackRowView, b: TrackRowView) -> Bool {
         a.track == b.track && a.position == b.position && a.style == b.style && a.trailing == b.trailing && a.selected == b.selected
             && a.current == b.current && a.playing == b.playing && a.favorite == b.favorite && a.dropAbove == b.dropAbove
+            && a.shuffleExcluded == b.shuffleExcluded
     }
 
     var body: some View {
@@ -683,6 +711,10 @@ struct TrackRowView: View, Equatable {
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(colors.fieldFill))
+                .padding(.leading, 8)
+        }
+        if shuffleExcluded {
+            ShuffleExcludedMark(size: 13)
                 .padding(.leading, 8)
         }
         if let trailing {

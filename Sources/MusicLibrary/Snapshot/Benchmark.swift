@@ -369,6 +369,95 @@ enum Benchmark {
             await settle(window, seconds: 0.5)
         }
 
+        // 4b (2.7). Scroll-Balken: Bleibt die Inhaltshöhe beim Scrollen gleich? Sortierung „Hinzugefügt“ bildet
+        // Abschnitte (dort sprang der Balken bis 2.6). Gemessen wird die Spanne der Dokumenthöhe über alle Schritte.
+        do {
+            let originalTrackSort = model.settings.trackSort
+            let originalAlbumSort = model.settings.albumSort
+            model.settings.trackSort = Sort(TrackSort.dateAdded, descending: true)
+            model.settings.albumSort = Sort(AlbumSort.dateAdded, descending: true)
+            let checks: [(LibrarySection, LibraryViewContext, LibraryViewMode)] = [
+                (.tracks, .tracks, .list), (.tracks, .tracks, .grid), (.albums, .albums, .grid), (.albums, .albums, .list),
+                (.albums, .albums, .detailedList),
+            ]
+            for (section, ctx, mode) in checks {
+                model.select(section)
+                let original = model.viewOptions(ctx)
+                var o = original
+                o.mode = mode
+                model.setViewOptions(o, for: ctx)
+                await settle(window, seconds: 1.5)
+                let result = await scrollHeights(window: window, steps: 60, step: 520)
+                if result.heights.isEmpty {
+                    notes.append("\(ctx.label)/\(mode.label) (Hinzugefügt): keine Scrollfläche gefunden")
+                } else {
+                    let span = (result.heights.max() ?? 0) - (result.heights.min() ?? 0)
+                    record("\(ctx.label) · \(mode.label) · Hinzugefügt: Inhaltshöhe schwankt [pt]", [span])
+                    record("\(ctx.label) · \(mode.label) · Hinzugefügt: Scrollschritt", result.samples)
+                }
+                model.setViewOptions(original, for: ctx)
+                await settle(window, seconds: 0.5)
+            }
+
+            // 4c (2.7). Scrollposition: weit scrollen, Album öffnen, zurück – Abweichung in Punkten.
+            model.select(.albums)
+            var o = model.viewOptions(.albums)
+            let albumsOriginal = o
+            o.mode = .grid
+            model.setViewOptions(o, for: .albums)
+            await settle(window, seconds: 1.5)
+            if let before = await scrollTo(window: window, offset: 6000) {
+                let key = model.albumList.dropFirst(40).first?.key ?? model.albumList.first?.key
+                if let key {
+                    model.open(.album(key))
+                    await settle(window, seconds: 1.2)
+                    _ = model.back()
+                    await settle(window, seconds: 2.0)
+                    let after = currentOffset(window: window) ?? -1
+                    record("Scrollposition: Album öffnen und zurück – Abweichung [pt]", [abs(after - before)])
+                }
+            }
+            // Titel: weit scrollen, über „Album öffnen“ in einen anderen Bereich und zurück
+            model.select(.tracks)
+            await settle(window, seconds: 1.2)
+            if let before = await scrollTo(window: window, offset: 9000), let track = model.trackList.dropFirst(300).first {
+                model.openAlbum(of: track)
+                await settle(window, seconds: 1.2)
+                model.select(.tracks)
+                await settle(window, seconds: 2.0)
+                let after = currentOffset(window: window) ?? -1
+                record("Scrollposition: Titel → Album öffnen → zurück – Abweichung [pt]", [abs(after - before)])
+            }
+            // Fenstergröße ändern, während die Detailansicht offen ist: Anker (erster sichtbarer Eintrag) bleibt oben
+            model.select(.albums)
+            await settle(window, seconds: 1.2)
+            if await scrollTo(window: window, offset: 6000) != nil, let key = model.albumList.first?.key {
+                let anchorBefore = LibraryScrollMemory.shared.entry("\(LibrarySection.albums.rawValue)/nil")?.anchor
+                model.open(.album(key))
+                await settle(window, seconds: 1.0)
+                window.setContentSize(NSSize(width: 1000, height: 820))
+                await settle(window, seconds: 0.8)
+                _ = model.back()
+                await settle(window, seconds: 2.0)
+                let anchorAfter = LibraryScrollMemory.shared.entry("\(LibrarySection.albums.rawValue)/nil")?.anchor
+                // Erwartung: gleicher Eintrag bzw. dieselbe Zeile – Abstand kleiner als die Spaltenzahl
+                let list = model.albumList
+                let i0 = anchorBefore.flatMap { a in list.firstIndex { AnyHashable($0.key) == a } }
+                let i1 = anchorAfter.flatMap { a in list.firstIndex { AnyHashable($0.key) == a } }
+                if let i0, let i1 {
+                    record("Scrollposition nach Fenstergröße: Abstand oberster Eintrag [Einträge]", [Double(abs(i1 - i0))])
+                } else {
+                    notes.append("Scrollposition nach Fenstergröße: kein Anker (vorher \(i0.map(String.init) ?? "–"), nachher \(i1.map(String.init) ?? "–"))")
+                }
+                window.setContentSize(size)
+                await settle(window, seconds: 0.8)
+            }
+            model.setViewOptions(albumsOriginal, for: .albums)
+            model.settings.trackSort = originalTrackSort
+            model.settings.albumSort = originalAlbumSort
+            await settle(window, seconds: 1.0)
+        }
+
         // 5. Suche eintippen (Hauptthread-Anteil inkl. Neuzeichnen)
         model.select(.tracks)
         await settle(window, seconds: 0.8)
@@ -462,6 +551,51 @@ enum Benchmark {
             try? await Task.sleep(nanoseconds: 16_000_000)
         }
         return samples
+    }
+
+    /// 2.7: Wie `scrollSamples`, zusätzlich die Höhe der Dokumentansicht nach jedem Schritt (Scroll-Balken).
+    @MainActor
+    private static func scrollHeights(window: NSWindow, steps: Int, step: CGFloat) async -> (samples: [Double], heights: [Double]) {
+        guard let root = window.contentView, let scroll = largestScrollView(in: root), let document = scroll.documentView else { return ([], []) }
+        let clip = scroll.contentView
+        var samples: [Double] = []
+        var heights: [Double] = []
+        for k in 0..<steps {
+            let start = CACurrentMediaTime()
+            // nach unten bis zum Ende, danach wieder nach oben
+            let maxY = max(0, document.frame.height - clip.bounds.height)
+            let fromTop = min(maxY, CGFloat(k) * step)
+            clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: document.isFlipped ? fromTop : maxY - fromTop))
+            scroll.reflectScrolledClipView(clip)
+            root.layoutSubtreeIfNeeded()
+            window.displayIfNeeded()
+            samples.append((CACurrentMediaTime() - start) * 1000)
+            try? await Task.sleep(nanoseconds: 30_000_000)
+            root.layoutSubtreeIfNeeded()
+            heights.append(Double(document.frame.height))
+        }
+        return (samples, heights)
+    }
+
+    /// Scrollt die größte Scrollfläche auf `offset` Punkte vom Anfang (begrenzt) und liefert die erreichte Stelle.
+    @MainActor
+    private static func scrollTo(window: NSWindow, offset: CGFloat) async -> CGFloat? {
+        guard let root = window.contentView, let scroll = largestScrollView(in: root), let document = scroll.documentView else { return nil }
+        let clip = scroll.contentView
+        let maxY = max(0, document.frame.height - clip.bounds.height)
+        let fromTop = min(maxY, offset)
+        clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: document.isFlipped ? fromTop : maxY - fromTop))
+        scroll.reflectScrolledClipView(clip)
+        await settle(window, seconds: 0.6)
+        return currentOffset(window: window)
+    }
+
+    /// Abstand vom Anfang der größten Scrollfläche.
+    @MainActor
+    private static func currentOffset(window: NSWindow) -> CGFloat? {
+        guard let root = window.contentView, let scroll = largestScrollView(in: root), let document = scroll.documentView else { return nil }
+        let clip = scroll.contentView
+        return document.isFlipped ? clip.bounds.minY : max(0, document.frame.height - clip.bounds.maxY)
     }
 
     @MainActor

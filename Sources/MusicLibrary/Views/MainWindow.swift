@@ -166,6 +166,8 @@ struct SectionHost: View {
                         }
                     }
                 }
+                // 2.7: Kennung für das Positionsgedächtnis (Übersicht bzw. Detailansicht dieses Bereichs)
+                .environment(\.libraryScrollKey, sectionID(destination))
                 .id(sectionID(destination))
                 .transition(.opacity.combined(with: .offset(x: destination == nil ? -12 : 12)))
             }

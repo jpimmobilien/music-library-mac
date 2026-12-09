@@ -39,7 +39,8 @@ struct TracksView: View {
                 } else if tracks.isEmpty {
                     NoMatchesView(context: .tracks, query: q, noun: "Kein Titel")
                 } else {
-                    TrackCollection(context: .tracks, tracks: tracks, source: source, sort: sortSpec, sections: model.trackSections)
+                    TrackCollection(context: .tracks, tracks: tracks, source: source, sort: sortSpec, sections: model.trackSections,
+                                    items: model.lists.trackItems)
                 }
             }
             .padding(.horizontal, Spacing.gutter)
@@ -141,7 +142,8 @@ struct AlbumDetailView: View {
             let tracks = model.index.tracksOf(album.trackUids)
             let cover = model.index.coverTrackOf(album)
             let source = PlaybackSource(kind: .album, label: album.title ?? "Album", id: album.key)
-            let metaParts: [String?] = [album.genre, album.year.map { String($0) }, Formatting.tracks(album.trackCount), Formatting.longDuration(album.totalDurationMs)]
+            let metaParts: [String?] = [album.genre, album.year.map { String($0) }, Formatting.tracks(album.trackCount), Formatting.longDuration(album.totalDurationMs),
+                                        model.isAlbumShuffleExcluded(album.key) ? "Bei Zufallswiedergabe übergangen" : nil]
             let meta: String = metaParts.compactMap { $0 }.joined(separator: " · ")
             // Alben der Ansicht, aus der das Album geöffnet wurde (für „Zufall nach Alben“ im Player)
             let albumKey = album.key

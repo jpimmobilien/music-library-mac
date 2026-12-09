@@ -18,6 +18,8 @@ struct TrackCollection: View {
     let sort: TableSortSpec
     /// Abschnitte (Erscheinungsjahr, Hinzugefügt) – nil = keine.
     var sections: [LibrarySectionRun]? = nil
+    /// 2.7: bereits im Hintergrund gebildete Einträge (spart bei jeder Aktualisierung das Umwandeln aller Titel).
+    var items: [TrackListItem]? = nil
 
     var body: some View {
         LibraryModeHost(context: context) { options in
@@ -25,16 +27,21 @@ struct TrackCollection: View {
         }
     }
 
+    private var listItems: [TrackListItem] {
+        if let items, items.count == tracks.count { return items }
+        return TrackListItem.plain(tracks)
+    }
+
     @ViewBuilder
     private func content(_ options: LibraryViewOptions) -> some View {
         switch options.mode {
         case .list:
-            TrackListView(items: TrackListItem.plain(tracks), config: listConfig(options), sections: sections)
+            TrackListView(items: listItems, config: listConfig(options), sections: sections)
         case .detailedList:
-            TrackListView(items: TrackListItem.plain(tracks), config: TrackListConfig(source: source), layout: .table(tableSpec(options)),
+            TrackListView(items: listItems, config: TrackListConfig(source: source), layout: .table(tableSpec(options)),
                           sections: sections)
         case .grid, .compactGrid:
-            TrackListView(items: TrackListItem.plain(tracks), config: TrackListConfig(source: source),
+            TrackListView(items: listItems, config: TrackListConfig(source: source),
                           layout: .tiles(TileMetrics(options: options, available: TileMetrics.available(viewport), scale: displayScale)),
                           sections: sections)
         case .coverFlow:
@@ -216,6 +223,7 @@ struct AlbumMenuItems: View {
             PlaylistSubmenu(uids: uids, suggestedName: single?.title)
         }
         Group {
+            ShuffleAlbumMenuItem(keys: shuffleKeys(single: single))
             if let single {
                 Button(model.isAlbumFavorite(single.key) ? "Album aus Favoriten entfernen" : "Album zu Favoriten hinzufügen") {
                     model.toggleAlbumFavorite(single)
@@ -240,6 +248,13 @@ struct AlbumMenuItems: View {
                 RemoveTracksDialog.present(model: model, uids: uids, subject: subject)
             }
         }
+    }
+
+    /// Albumschlüssel der Auswahl (für „Von Zufallswiedergabe ausschließen“).
+    private func shuffleKeys(single: AlbumInfo?) -> [String] {
+        if let single { return [single.key] }
+        let keys = groups.compactMap { $0.first.flatMap { model.index.albumKeyByTrack[$0] } }
+        return keys.isEmpty ? [albumKey] : keys
     }
 
     /// Ein Album: mit den Alben der Ansicht als Kontext. Mehrere: nacheinander, jedes in Titelreihenfolge.
