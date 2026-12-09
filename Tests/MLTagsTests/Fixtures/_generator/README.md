@@ -36,3 +36,7 @@ cp /tmp/fixtures/* Tests/MLTagsTests/Fixtures/
 
 `fixturetool.cpp` uses TagLib's own C++ API (not the TagBridge C API that is under test) for the
 parts ffmpeg cannot write; `rawtool.py` writes the DSD files and injects unknown chunks/blocks.
+
+**2.7:** `id3v22.mp3` (Audio von `id3v23.mp3` mit einem von Hand gebauten ID3v2.2-Tag inkl. `PIC`-Bild – TagLib
+kann v2.2 nicht schreiben) entsteht mit `python3 Tests/MLTagsTests/Fixtures/_generator/make_id3v22.py`. Die Datei
+gehört nicht zu `Fixtures.all` (kein PRIV/XTST), sie wird in `CoverWriteRegressionTests` geprüft.

@@ -312,8 +312,12 @@ public enum TagFile {
         var expected = before
         let canonical = canonicalValues(edit.values, traits: traits)
         expected.merge(canonical, fields: edit.fields.intersection(traits.supportedFields))
-        if case .replaceAll = edit.pictures, traits.pictureStyle != .none {
-            expected.pictures = canonical.pictures
+        // 2.7-Fehlerbehebung: Erwartet werden genau die Bilder, die `write(url:edit:)` schreibt – also die aus
+        // `.replaceAll(…)`, nicht `edit.values.pictures`. Das Bearbeitungsfenster übergibt neue Cover nur über
+        // `.replaceAll`; `values.pictures` ist dort leer. Vorher meldete die Prüfung deshalb bei jedem neuen oder
+        // ersetzten Cover „Bilder: erwartet 0, gelesen 1“ und verwarf die (korrekt geschriebene) Kopie.
+        if case .replaceAll(let pictures) = edit.pictures, traits.pictureStyle != .none {
+            expected.pictures = canonicalPictures(pictures, traits: traits)
         }
         return expected
     }
