@@ -1,0 +1,105 @@
+[Wächter] Hauptthread reagiert seit über 6 s nicht – Aufnahme haenger-1.txt
+[Wächter] Hauptthread reagiert seit über 6 s nicht – Aufnahme haenger-2.txt
+[Wächter] Hauptthread reagiert seit über 6 s nicht – Aufnahme haenger-3.txt
+[Messlauf]    0.5 s  Index aufbauen (10000 Titel): Ø 529.7 ms, p95 529.7 ms
+[Messlauf]    2.3 s  Alle Listen berechnen (Hintergrund): Ø 1744.4 ms, p95 1744.4 ms
+[Messlauf]   10.1 s  Suche berechnen (Hintergrund): Ø 1568.8 ms, p95 1692.3 ms
+[Messlauf]   11.6 s  Alle Listen nach „Hinzugefügt“ (Hintergrund): Ø 1465.1 ms, p95 1465.1 ms
+[Messlauf]   11.9 s  Abschnitte „Hinzugefügt“ (Titel + Alben): Ø 7.8 ms, p95 8.3 ms
+[Messlauf]   11.9 s  Abschnitte „Hinzugefügt“ ohne Zwischenspeicher: Ø 41.9 ms, p95 49.8 ms
+[Messlauf]   13.3 s  Bearbeiten 60 s: Equalizer + Begrenzer: Ø 1237.2 ms, p95 1237.2 ms
+[Messlauf]   14.6 s  Bearbeiten 60 s: Tempo 1,1 + 432 Hz: Ø 1315.0 ms, p95 1315.0 ms
+[Messlauf]   16.6 s  Bearbeiten 60 s: Auto-Tune: Ø 1974.4 ms, p95 1974.4 ms
+[Messlauf]   16.7 s  Bearbeiten 60 s: Lautheit messen: Ø 109.6 ms, p95 109.6 ms
+[Messlauf]   35.3 s  Bereich wechseln: Ø 656.3 ms, p95 910.0 ms
+[Messlauf]   36.6 s  Titel: Ansicht „Raster“ öffnen: Ø 452.9 ms, p95 452.9 ms
+[Messlauf]   51.0 s  Titel · Raster: Scrollschritt: Ø 132.0 ms, p95 399.2 ms
+[Messlauf]   58.3 s  Titel: Ansicht „Kompaktes Raster“ öffnen: Ø 7090.3 ms, p95 7090.3 ms
+[Messlauf]   93.8 s  Titel · Kompaktes Raster: Scrollschritt: Ø 410.3 ms, p95 830.6 ms
+[Messlauf]   96.4 s  Titel: Ansicht „Liste“ öffnen: Ø 2540.4 ms, p95 2540.4 ms
+[Messlauf]  109.2 s  Titel · Liste: Scrollschritt: Ø 135.6 ms, p95 202.1 ms
+[Messlauf]  112.6 s  Titel: Ansicht „Detailliste“ öffnen: Ø 3468.8 ms, p95 3468.8 ms
+[Messlauf]  127.1 s  Titel · Detailliste: Scrollschritt: Ø 144.4 ms, p95 251.6 ms
+[Messlauf]  129.3 s  Alben: Ansicht „Raster“ öffnen: Ø 6.6 ms, p95 6.6 ms
+[Messlauf]  149.2 s  Alben · Raster: Scrollschritt: Ø 199.6 ms, p95 474.5 ms
+[Messlauf]  150.3 s  Alben: Ansicht „Kompaktes Raster“ öffnen: Ø 1092.6 ms, p95 1092.6 ms
+[Messlauf]  175.6 s  Alben · Kompaktes Raster: Scrollschritt: Ø 230.1 ms, p95 497.0 ms
+[Messlauf]  178.9 s  Alben: Ansicht „Liste“ öffnen: Ø 3251.3 ms, p95 3251.3 ms
+[Messlauf]  199.4 s  Alben · Liste: Scrollschritt: Ø 239.8 ms, p95 392.7 ms
+[Messlauf]  200.9 s  Alben: Ansicht „Detailliste“ öffnen: Ø 1546.7 ms, p95 1546.7 ms
+[Messlauf]  214.5 s  Alben · Detailliste: Scrollschritt: Ø 131.5 ms, p95 157.6 ms
+[Messlauf]  232.8 s  Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 387.0 ms, p95 387.0 ms
+[Messlauf]  232.8 s  Titel · Liste · Hinzugefügt: Scrollschritt: Ø 161.1 ms, p95 319.9 ms
+[Messlauf]  255.6 s  Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 195131.0 ms, p95 195131.0 ms
+[Messlauf]  255.6 s  Titel · Raster · Hinzugefügt: Scrollschritt: Ø 160.2 ms, p95 363.6 ms
+[Messlauf]  271.9 s  Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 47803.0 ms, p95 47803.0 ms
+[Messlauf]  271.9 s  Alben · Raster · Hinzugefügt: Scrollschritt: Ø 129.0 ms, p95 312.6 ms
+[Messlauf]  309.7 s  Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 9989.0 ms, p95 9989.0 ms
+[Messlauf]  309.7 s  Alben · Liste · Hinzugefügt: Scrollschritt: Ø 381.3 ms, p95 628.1 ms
+[Messlauf]  331.6 s  Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 11664.0 ms, p95 11664.0 ms
+[Messlauf]  331.6 s  Alben · Detailliste · Hinzugefügt: Scrollschritt: Ø 206.4 ms, p95 252.1 ms
+[Messlauf]  338.5 s  Scrollposition: Album öffnen und zurück – Abweichung [pt]: Ø 6000.0 ms, p95 6000.0 ms
+[Messlauf]  345.5 s  Scrollposition: Titel → Album öffnen → zurück – Abweichung [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  351.7 s  Suche tippen (je Taste, Hauptthread): Ø 102.1 ms, p95 751.8 ms
+[Messlauf]  354.3 s  Suche: Ergebnis sichtbar nach letzter Taste: Ø 3109.0 ms, p95 3109.0 ms
+[Messlauf]  354.3 s  Suche: Ergebnis zeichnen (Hauptthread): Ø 0.2 ms, p95 0.2 ms
+[Messlauf]  384.5 s  Player öffnen/schließen (alle Designs): Ø 1069.1 ms, p95 2494.4 ms
+[Messlauf]  388.6 s  Leerlauf mit Wiedergabe: Verspätung je Bild: Ø 42.9 ms, p95 120.0 ms
+[Messlauf]  392.7 s  Leerlauf mit Wiedergabe: Hauptthread belegt [%]: Ø 25.2 ms, p95 25.2 ms
+[Messlauf]  392.7 s  Leerlauf mit Wiedergabe: Prozess-CPU [%]: Ø 26.3 ms, p95 26.3 ms
+[Messlauf]  398.3 s  Großer Player (Vinyl) läuft: Hauptthread belegt [%]: Ø 29.6 ms, p95 29.6 ms
+[Messlauf]  398.3 s  Großer Player (Vinyl) läuft: Prozess-CPU [%]: Ø 30.7 ms, p95 30.7 ms
+Music Library – Messlauf mit 10000 Titeln
+Version 26.6.1 (Build 25G76) · x86_64 · Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 529.7    529.7    529.7
+Alle Listen berechnen (Hintergrund)                         1744.4   1744.4   1744.4
+Suche berechnen (Hintergrund)                               1568.8   1692.3   1692.3
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                1465.1   1465.1   1465.1
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       7.8      8.3      8.3
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                41.9     49.8     49.8
+Bearbeiten 60 s: Equalizer + Begrenzer                      1237.2   1237.2   1237.2
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                         1315.0   1315.0   1315.0
+Bearbeiten 60 s: Auto-Tune                                  1974.4   1974.4   1974.4
+Bearbeiten 60 s: Lautheit messen                             109.6    109.6    109.6
+Bereich wechseln                                             656.3    910.0    910.0
+Titel: Ansicht „Raster“ öffnen                               452.9    452.9    452.9
+Titel · Raster: Scrollschritt                                132.0    399.2    593.5
+Titel: Ansicht „Kompaktes Raster“ öffnen                    7090.3   7090.3   7090.3
+Titel · Kompaktes Raster: Scrollschritt                      410.3    830.6   1220.8
+Titel: Ansicht „Liste“ öffnen                               2540.4   2540.4   2540.4
+Titel · Liste: Scrollschritt                                 135.6    202.1    387.7
+Titel: Ansicht „Detailliste“ öffnen                         3468.8   3468.8   3468.8
+Titel · Detailliste: Scrollschritt                           144.4    251.6    270.4
+Alben: Ansicht „Raster“ öffnen                                 6.6      6.6      6.6
+Alben · Raster: Scrollschritt                                199.6    474.5    542.7
+Alben: Ansicht „Kompaktes Raster“ öffnen                    1092.6   1092.6   1092.6
+Alben · Kompaktes Raster: Scrollschritt                      230.1    497.0    545.0
+Alben: Ansicht „Liste“ öffnen                               3251.3   3251.3   3251.3
+Alben · Liste: Scrollschritt                                 239.8    392.7    429.9
+Alben: Ansicht „Detailliste“ öffnen                         1546.7   1546.7   1546.7
+Alben · Detailliste: Scrollschritt                           131.5    157.6    173.7
+Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]       387.0    387.0    387.0
+Titel · Liste · Hinzugefügt: Scrollschritt                   161.1    319.9    413.9
+Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]   195131.0 195131.0 195131.0
+Titel · Raster · Hinzugefügt: Scrollschritt                  160.2    363.6    416.5
+Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]    47803.0  47803.0  47803.0
+Alben · Raster · Hinzugefügt: Scrollschritt                  129.0    312.6    325.5
+Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]      9989.0   9989.0   9989.0
+Alben · Liste · Hinzugefügt: Scrollschritt                   381.3    628.1   1034.6
+Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [p 11664.0  11664.0  11664.0
+Alben · Detailliste · Hinzugefügt: Scrollschritt             206.4    252.1    310.1
+Scrollposition: Album öffnen und zurück – Abweichung [pt]   6000.0   6000.0   6000.0
+Scrollposition: Titel → Album öffnen → zurück – Abweichung     0.0      0.0      0.0
+Suche tippen (je Taste, Hauptthread)                         102.1    751.8    751.8
+Suche: Ergebnis sichtbar nach letzter Taste                 3109.0   3109.0   3109.0
+Suche: Ergebnis zeichnen (Hauptthread)                         0.2      0.2      0.2
+Player öffnen/schließen (alle Designs)                      1069.1   2494.4   2494.4
+Leerlauf mit Wiedergabe: Verspätung je Bild                   42.9    120.0    128.9
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               25.2     25.2     25.2
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      26.3     26.3     26.3
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           29.6     29.6     29.6
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  30.7     30.7     30.7
+
