@@ -34,6 +34,14 @@ Apple-Entwicklerkonto nötig). macOS fragt deshalb beim **ersten** Start nach. D
 xattr -dr com.apple.quarantine "/Applications/Music Library.app"
 ```
 
+**Update auf Version 2.7 (von 2.6 oder älter):** Die neue DMG öffnen, das App-Symbol auf **Programme** ziehen und
+„Ersetzen“ wählen – vorher die laufende App beenden. Bibliothek, Playlists, Favoriten, Zähler, Verlauf und
+Einstellungen bleiben erhalten. Beim ersten Start ergänzt 2.7 die Bibliotheksdatenbank um zwei Tabellen für die
+Ausschlüsse von der Zufallswiedergabe; vorher legt sie **einmalig eine Sicherung** der Datenbank daneben ab
+(`Library-vor-2.7.sqlite` in `~/Library/Application Support/Music Library/`). Bestehende Tabellen werden nicht
+verändert – Version 2.6 kann die Datenbank bei Bedarf weiterhin öffnen. Die Gatekeeper-Rückfrage (siehe oben) kommt
+bei einer neuen, ad-hoc signierten Version noch einmal.
+
 **Update von Version 1, 2.0 oder 2.1:** Die neue DMG öffnen, das App-Symbol wieder auf **Programme** ziehen
 und „Ersetzen“ wählen. Bibliothek, Playlists, Favoriten, Zähler und Einstellungen bleiben erhalten. Die
 Gatekeeper-Rückfrage kommt bei einer neuen, ad-hoc signierten Version noch einmal.

@@ -224,15 +224,17 @@ struct VirtualCollection<ID: Hashable, ItemView: View, HeaderView: View>: View {
             ZStack(alignment: .topLeading) {
                 ForEach(placed) { entry in
                     let p = entry.placed
+                    let h = CGFloat(p.height)
+                    // `.position` statt `.offset`: Lage im Layout (Hover, Tooltips, Bedienungshilfen, Rahmen stimmen)
                     switch p.entry {
                     case .header(let s):
                         header(s)
-                            .frame(width: width, height: CGFloat(p.height), alignment: .top)
-                            .offset(x: 0, y: CGFloat(p.y))
+                            .frame(width: width, height: h, alignment: .top)
+                            .position(x: width / 2, y: CGFloat(p.y) + h / 2)
                     case .item(let i):
                         item(i)
-                            .frame(width: column, height: CGFloat(p.height))
-                            .offset(x: CGFloat(p.column) * pitch, y: CGFloat(p.y))
+                            .frame(width: column, height: h)
+                            .position(x: CGFloat(p.column) * pitch + column / 2, y: CGFloat(p.y) + h / 2)
                     }
                 }
             }

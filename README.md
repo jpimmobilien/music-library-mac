@@ -27,6 +27,13 @@ Rückgängig). Spotify liefert nur Titel und Cover (DRM). Siehe [docs/V2_2_AENDE
 Auto-Tune, Equalizer und Beschneiden – dauerhaft, mit Sicherung und Rückgängig. Siehe
 [docs/V2_3_AENDERUNGEN.md](docs/V2_3_AENDERUNGEN.md).
 
+**Version 2.7** ist ein gezieltes Verbesserungs-Update ohne Redesign: Die **Scrollposition** bleibt beim Öffnen und
+Schließen von Alben, Interpreten, Genres und Playlists erhalten, die Übersichten scrollen auch bei sehr großen
+Bibliotheken **ruhig und flüssig** (kein springender Scroll-Balken mehr), **Titel und Alben lassen sich von der
+Zufallswiedergabe ausschließen** (Rechtsklick, dezent gekennzeichnet, dauerhaft gespeichert), und Cover lassen sich
+über das Bearbeitungsfenster wieder schreiben („Bilder: erwartet 0, gelesen 1“ behoben). Siehe
+[docs/V2_7_AENDERUNGEN.md](docs/V2_7_AENDERUNGEN.md).
+
 **Version 2.6** bringt **„KI-Hörbücher“** (⌘0): Hörbücher und Hörspiele aus einer Idee – Geschichte mit Lektorat,
 entworfene Stimmen, Geräusche, Musik aus der KI-Musik, Mehrspur-Editor und Export mit Kapitelmarken, lokal auf Macs
 mit Apple-Chip. Siehe [docs/V2_6_AENDERUNGEN.md](docs/V2_6_AENDERUNGEN.md) und
@@ -61,6 +68,7 @@ ACE-Step 1.5) gibt es einen Machbarkeitsbericht: [docs/KI_MUSIK_MACHBARKEIT.md](
 ## Inhalt
 
 - [docs/INSTALLATION.md](docs/INSTALLATION.md) – Installation, Update, erster Start, Signieren/Beglaubigen
+- [docs/V2_7_AENDERUNGEN.md](docs/V2_7_AENDERUNGEN.md) – Scrollposition, Scrollen, Zufall mit Ausschlüssen, Cover (Version 2.7)
 - [docs/V2_6_AENDERUNGEN.md](docs/V2_6_AENDERUNGEN.md) – KI-Hörbücher & Hörspiele (Version 2.6)
 - [docs/KI_HOERSPIEL_MACHBARKEIT.md](docs/KI_HOERSPIEL_MACHBARKEIT.md) – KI-Hörbücher: technische Analyse, Messungen, Lizenzen
 - [docs/V2_5_AENDERUNGEN.md](docs/V2_5_AENDERUNGEN.md) – KI-Musik (Version 2.5)
