@@ -1,0 +1,41 @@
+Music Library – Messlauf mit 10000 Titeln
+Version 26.7.2 (Build 25G332) · arm64 · Apple M1 (Virtual)
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 174.7    174.7    174.7
+Alle Listen berechnen (Hintergrund)                          554.7    554.7    554.7
+Suche berechnen (Hintergrund)                                424.6    505.2    505.2
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                 398.9    398.9    398.9
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       1.6      1.7      1.7
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                10.7     11.4     11.4
+Bearbeiten 60 s: Equalizer + Begrenzer                       430.1    430.1    430.1
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                          686.6    686.6    686.6
+Bearbeiten 60 s: Auto-Tune                                   631.8    631.8    631.8
+Bearbeiten 60 s: Lautheit messen                             182.7    182.7    182.7
+Bereich wechseln                                             251.2    599.2    599.2
+Titel: Ansicht „Raster“ öffnen                               141.1    141.1    141.1
+Titel · Raster: Scrollschritt                                 37.1     61.3     73.7
+Titel: Ansicht „Kompaktes Raster“ öffnen                     524.8    524.8    524.8
+Titel · Kompaktes Raster: Scrollschritt                      104.8    172.1    227.5
+Titel: Ansicht „Liste“ öffnen                                257.0    257.0    257.0
+Titel · Liste: Scrollschritt                                  45.7     90.3    107.7
+Titel: Ansicht „Detailliste“ öffnen                          241.7    241.7    241.7
+Titel · Detailliste: Scrollschritt                            40.3     54.0     57.7
+Alben: Ansicht „Raster“ öffnen                                 0.2      0.2      0.2
+Alben · Raster: Scrollschritt                                 35.8     59.2     73.3
+Alben: Ansicht „Kompaktes Raster“ öffnen                     250.8    250.8    250.8
+Alben · Kompaktes Raster: Scrollschritt                       63.3    105.0    138.7
+Alben: Ansicht „Liste“ öffnen                                353.9    353.9    353.9
+Alben · Liste: Scrollschritt                                  85.4    139.2    150.8
+Alben: Ansicht „Detailliste“ öffnen                          274.9    274.9    274.9
+Alben · Detailliste: Scrollschritt                            48.8     65.3     74.0
+Suche tippen (je Taste, Hauptthread)                          10.4    101.1    101.1
+Suche: Ergebnis sichtbar nach letzter Taste                  221.9    221.9    221.9
+Suche: Ergebnis zeichnen (Hauptthread)                         0.1      0.1      0.1
+Player öffnen/schließen (alle Designs)                       243.0    696.4    696.4
+Leerlauf mit Wiedergabe: Verspätung je Bild                   80.8    132.5    133.4
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               18.3     18.3     18.3
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      18.8     18.8     18.8
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           24.7     24.7     24.7
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  25.1     25.1     25.1
