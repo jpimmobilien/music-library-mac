@@ -1,5 +1,19 @@
 # Prüfstand – was gebaut und getestet ist (ehrlich)
 
+## Version 2.7.0 (09.12.2026, Build-Lauf 48389271140 (Lauf 41), Commit `e83de07`) – Scrollposition, ruhiges Scrollen, Zufall mit Ausschlüssen, Cover-Fehler
+
+| Stufe | Ergebnis |
+|---|---|
+| Tests | ✅ 703 Tests, 0 Fehler (10 übersprungen wie in 2.6) auf macOS 26 Apple Silicon und macOS 15 Intel; neu 52 Tests: Cover über das Bearbeitungsfenster (alle Formate, ID3v2.2-Testdatei), Zufallswiedergabe mit Ausschlüssen (Logik, Speicherung, Upgrade von 2.6 mit Sicherung), Geometrie der virtualisierten Ansichten, Zusammenspiel App ↔ Player ↔ Warteschlange |
+| Übersetzen | ✅ Xcode 26 (Apple Silicon, Universal-Build) und Xcode 16 (Intel) |
+| Vorschaubilder | alle Ansichten wie 2.6 (Hell/Dunkel, mit und ohne Liquid Glass); neu `60-zufall-ausgeschlossen-*` (Titelliste, Detailliste, Alben-Raster, Alben-Liste, Albumansicht) – angesehen. Raster nach dem Vergleich mit 2.6 wieder linksbündig |
+| DMG | ✅ SHA-256 `7f3244b1cf1216692db650826ae525796afc8ecff401adb8fd82f02e17a85388`, Version 2.7.0, `x86_64 arm64`, macOS 13 oder neuer, Signatur vorhanden; geprüft durch Entpacken der DMG |
+| Starttest | ✅ macOS 15 Apple Silicon (nativ) und Intel-Code über Rosetta, jeweils mit Messlauf |
+| Messlauf (Build, Apple Silicon macOS 26) | Inhaltshöhe beim Durchscrollen mit „Hinzugefügt“: **0 pt** Schwankung in allen 5 Ansichten · Scrollposition nach Album öffnen/zurück und Titel → „Album öffnen“ → zurück: **0 pt** Abweichung · nach Änderung der Fenstergröße: oberster Eintrag **unverändert** (0 Einträge Abstand) |
+| Vergleichsmessung 2.6.0 ↔ 2.7.0 (derselbe Rechner, je zwei Durchgänge, 10.000 Titel) | **Springender Balken behoben:** Schwankung der Inhaltshöhe 2.6 bis 224.000 pt (Titel-Raster), 47.800 pt (Alben-Raster), 10.000–11.700 pt (Alben-Liste/-Detailliste) → 2.7 überall 0 · **Scrollposition:** 2.6 6.000/9.000 pt Abweichung → 0 · **Ansicht wechseln** (Raster/Liste/Detailliste) auf Apple Silicon meist 30–60 % schneller, auf Intel gemischt · **Scrollschritt** (360-pt-Sprünge, Hauptthread) etwa gleich, in Rastern und Listen auf Apple Silicon teils 10–50 % langsamer, in Detaillisten gleich oder schneller · **Bereich wechseln** langsamer (Apple Silicon +15–50 %, Intel +40–100 %, im Mittel 0,1–0,6 s) · Leerlauf und Player unverändert. Die virtuellen Rechner von GitHub haben keine Grafikbeschleunigung und streuen stark (gleiche Messung derselben Version bis ±50 %) |
+| Abnahme | ✅ (Lauf 48403603824) Apple Silicon macOS 26: Installation aus der DMG, Version 2.7.0, Aktualisierung 2.6.0 → 2.7.0 → 2.6.0 ohne Befund – Sicherung `Library-vor-2.7.sqlite` = Stand von 2.6 (8 Titel, integrity_check ok), Ausschlüsse (1 Titel, 1 Album) überstehen Neustart und Rückweg, 2.6 öffnet die Datenbank weiterhin; 338 Vorschaubilder (169 Ansichten × Hell/Dunkel) · Intel macOS 26: ebenso ohne Befund · Rosetta macOS 26: Installation, Start mit 72 Vorschaubildern · Intel macOS 15 (virtuell): Installation ✅, Start scheitert wie bei jeder Version am Metal-Fehler der virtuellen Maschine · A/B gegen die 2.6.0-DMG auf Apple Silicon macOS 26: Scrollschritte innerhalb der Streuung gleich, Bereich wechseln 175–251 ms → 320–329 ms, Leerlauf mit Wiedergabe gleich |
+| Nicht geprüft | Bedienung von Hand (Checkliste in [V2_7_AENDERUNGEN.md](V2_7_AENDERUNGEN.md)), Geschwindigkeit auf echter Mac-Hardware, macOS 13/14, Cover-Schreiben mit echten Dateien des Nutzers (Testdateien aller Formate geprüft) |
+
 ## Version 2.6.0 (17.11.2026, Build-Lauf 44024825704, Commit `e288ec3`) – KI-Hörbücher & Hörspiele
 
 | Stufe | Ergebnis |

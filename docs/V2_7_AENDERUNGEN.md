@@ -5,7 +5,7 @@ bleiben, wie sie sind. Vier Punkte:
 
 1. **Scrollposition bleibt erhalten** – zurück aus einem Album (Interpret, Genre, Playlist …) landet man genau dort,
    wo man war.
-2. **Ruhiges, flüssiges Scrollen** – der Scroll-Balken springt nicht mehr, auch bei sehr großen Bibliotheken.
+2. **Ruhiges Scrollen** – der Scroll-Balken springt nicht mehr, auch bei sehr großen Bibliotheken.
 3. **Titel und Alben von der Zufallswiedergabe ausschließen** – dauerhaft, jederzeit umkehrbar.
 4. **Cover über das Bearbeitungsfenster schreiben** – „Bilder: erwartet 0, gelesen 1“ ist behoben.
 
@@ -74,6 +74,12 @@ war nicht betroffen.
 
 Gilt für Titel, Alben, Interpreten, Genres, Playlists und Favoriten in Raster, kompaktem Raster, Liste und
 Detailliste sowie für die Titellisten der Detailansichten (Album, Playlist …).
+
+**Gemessen (10.000 Titel, Vergleich 2.6 ↔ 2.7 auf denselben virtuellen Rechnern):** Schwankung der Inhaltshöhe beim
+Durchscrollen 2.6 bis 224.000 pt → 2.7 **0 pt**; Ansicht wechseln auf Apple Silicon meist 30–60 % schneller;
+Scrollschritt insgesamt etwa gleich (in Rastern und Listen auf Apple Silicon teils 10–50 % langsamer, Detaillisten
+gleich oder schneller); Bereich wechseln langsamer (im Mittel 0,1–0,6 s). Die Rechner haben keine
+Grafikbeschleunigung und streuen stark; auf echter Hardware nicht gemessen. Einzelheiten: [STATUS.md](STATUS.md).
 
 ## 3. Ausschluss von der Zufallswiedergabe
 

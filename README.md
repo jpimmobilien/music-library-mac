@@ -29,7 +29,7 @@ Auto-Tune, Equalizer und Beschneiden – dauerhaft, mit Sicherung und Rückgäng
 
 **Version 2.7** ist ein gezieltes Verbesserungs-Update ohne Redesign: Die **Scrollposition** bleibt beim Öffnen und
 Schließen von Alben, Interpreten, Genres und Playlists erhalten, die Übersichten scrollen auch bei sehr großen
-Bibliotheken **ruhig und flüssig** (kein springender Scroll-Balken mehr), **Titel und Alben lassen sich von der
+Bibliotheken **ruhig** (kein springender Scroll-Balken mehr), **Titel und Alben lassen sich von der
 Zufallswiedergabe ausschließen** (Rechtsklick, dezent gekennzeichnet, dauerhaft gespeichert), und Cover lassen sich
 über das Bearbeitungsfenster wieder schreiben („Bilder: erwartet 0, gelesen 1“ behoben). Siehe
 [docs/V2_7_AENDERUNGEN.md](docs/V2_7_AENDERUNGEN.md).
