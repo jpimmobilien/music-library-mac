@@ -278,7 +278,8 @@ struct VirtualCollection<ID: Hashable, ItemView: View, HeaderView: View>: View {
                     // `.position` statt `.offset`: Lage im Layout (Hover, Tooltips, Bedienungshilfen, Rahmen stimmen)
                     switch p.entry {
                     case .header(let s):
-                        header(s)
+                        VirtualEntry(index: s, revision: revision, content: header)
+                            .equatable()
                             .frame(width: width, height: h, alignment: .top)
                             .position(x: width / 2, y: CGFloat(p.y) + h / 2)
                     case .item(let i):
@@ -311,12 +312,13 @@ extension MarqueeController {
 }
 
 extension LibrarySectionTracker {
-    /// Abschnitt aus der berechneten Geometrie bestimmen (statt aus gemeldeten Überschriften).
+    /// Abschnitt aus der berechneten Geometrie bestimmen (statt aus gemeldeten Überschriften). Die Kapsel wird gleich
+    /// nach dem Scrollschritt aktualisiert, nicht mittendrin – mehrere Meldungen eines Bildes ergeben eine Änderung.
     func update(visible rect: CGRect, layout: VirtualLayout, titles: [String]) {
         guard layout.hasHeaders else { return setDirect(nil) }
         // Linie unter Navigation und Werkzeugleiste, in Container-Koordinaten
         let line = Double(rect.minY + threshold + 1)
         let s = layout.section(atY: line)
-        setDirect(s.flatMap { titles.indices.contains($0) ? titles[$0] : nil })
+        setDeferred(s.flatMap { titles.indices.contains($0) ? titles[$0] : nil })
     }
 }
