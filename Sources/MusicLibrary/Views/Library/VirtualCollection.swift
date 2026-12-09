@@ -65,9 +65,8 @@ struct VirtualGeometry {
 /// etwa alle halbe Bildschirmhöhe neu ausgewertet, nicht bei jedem Bild.
 @MainActor
 final class VirtualViewport: ObservableObject {
-    /// Zu zeichnender senkrechter Bereich (Container-Koordinaten). Anfangs eine Fensterhöhe – der Puffer kommt mit der
-    /// ersten Meldung der Scrollfläche dazu (beim Bereichswechsel nicht mehr bauen als nötig, bei hohen Fenstern
-    /// trotzdem gleich alles Sichtbare).
+    /// Zu zeichnender senkrechter Bereich (Container-Koordinaten). Anfangs eine Fensterhöhe samt Puffer: Die erste
+    /// Meldung der Scrollfläche ändert ihn dann nicht mehr – beim Bereichswechsel wird nur einmal aufgebaut.
     @Published private(set) var renderRange: ClosedRange<CGFloat>
     /// Zuletzt sichtbarer Bereich (Container-Koordinaten, kann über den Container hinausragen).
     private(set) var visible: CGRect = .zero
@@ -77,20 +76,24 @@ final class VirtualViewport: ObservableObject {
     var onVisibleChange: ((CGRect) -> Void)?
 
     init() {
-        renderRange = 0...Self.initialHeight()
+        let h = Self.initialHeight()
+        renderRange = 0...(h + Self.overscan(forHeight: h))
     }
+
+    /// Puffer ober- und unterhalb des sichtbaren Bereichs (gut eine Drittel-Fensterhöhe).
+    private static func overscan(forHeight h: CGFloat) -> CGFloat { max(160, h * 0.35) }
 
     func update(visible rect: CGRect) {
         guard rect.height > 0 else { return }
         visible = rect
         onVisibleChange?(rect)
-        // Puffer ober- und unterhalb (gut eine Drittel-Fensterhöhe); neu ausgewertet wird, sobald der sichtbare
-        // Bereich die Hälfte des Puffers aufgebraucht hat. Dank `VirtualEntry` werden dabei nur neu hinzukommende
-        // Einträge aufgebaut.
-        let overscan = max(160, rect.height * 0.35)
+        // Neu ausgewertet wird, sobald der sichtbare Bereich die Hälfte des Puffers aufgebraucht hat. Dank
+        // `VirtualEntry` werden dabei nur neu hinzukommende Einträge aufgebaut. Oberhalb des Containers (negative
+        // Werte, z. B. unter Titel und Werkzeugleiste) gibt es nichts zu zeichnen.
+        let overscan = Self.overscan(forHeight: rect.height)
         let margin = overscan * 0.5
         let current = renderRange
-        if rect.minY - margin >= current.lowerBound && rect.maxY + margin <= current.upperBound { return }
+        if max(0, rect.minY - margin) >= max(0, current.lowerBound) && rect.maxY + margin <= current.upperBound { return }
         let wanted = (rect.minY - overscan)...(rect.maxY + overscan)
         if wanted != current { renderRange = wanted }
     }
