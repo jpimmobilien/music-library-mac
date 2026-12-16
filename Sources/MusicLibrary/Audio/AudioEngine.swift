@@ -412,4 +412,83 @@ final class LevelMeter: @unchecked Sendable {
         lastValues = values
         return values
     }
+
+    // MARK: Spektrum für den Music Visualizer (2.8)
+
+    /// FFT-Länge des Visualizer-Spektrums (≈ 93 ms bei 44,1 kHz: feine Auflösung im Bass).
+    static let spectrumSize = 4096
+    /// Anzahl der Bins (0 … size/2).
+    static let spectrumBins = spectrumSize / 2 + 1
+
+    private var spectrumLastWritten = -1
+    private var spectrumLastFresh: TimeInterval = 0
+    private lazy var spectrumSetup: FFTSetup? = vDSP_create_fftsetup(12, FFTRadix(kFFTRadix2))
+    private lazy var spectrumBuffers: SpectrumBuffers = SpectrumBuffers(size: Self.spectrumSize)
+
+    /// Feste Arbeitsbereiche der Spektrum-FFT (einmal angelegt).
+    private final class SpectrumBuffers {
+        let window: UnsafeMutablePointer<Float>
+        let input: UnsafeMutablePointer<Float>
+        let real: UnsafeMutablePointer<Float>
+        let imag: UnsafeMutablePointer<Float>
+        let windowSum: Float
+
+        init(size: Int) {
+            window = .allocate(capacity: size)
+            input = .allocate(capacity: size)
+            real = .allocate(capacity: size / 2)
+            imag = .allocate(capacity: size / 2)
+            vDSP_hann_window(window, vDSP_Length(size), Int32(vDSP_HANN_DENORM))
+            var sum: Float = 0
+            vDSP_sve(window, 1, &sum, vDSP_Length(size))
+            windowSum = sum
+            input.initialize(repeating: 0, count: size)
+            real.initialize(repeating: 0, count: size / 2)
+            imag.initialize(repeating: 0, count: size / 2)
+        }
+
+        deinit {
+            window.deallocate()
+            input.deallocate()
+            real.deallocate()
+            imag.deallocate()
+        }
+    }
+
+    /// Amplituden der jüngsten 4096 Abtastwerte (Mono) nach `out` (`spectrumBins` Plätze): ein Sinus der
+    /// Amplitude A ergibt im Spitzen-Bin ≈ A – dieselbe Skala wie `SpectrumFFT`. Ohne Speicheranforderung.
+    /// Rückgabe `false`, wenn ausgeschaltet oder seit ≈ 0,15 s keine neuen Abtastwerte kamen (Pause, Stopp);
+    /// kurze Lücken (große Audiopuffer) überbrückt der letzte Stand.
+    func spectrum(into out: UnsafeMutablePointer<Float>) -> Bool {
+        guard demoValues == nil, enabled, let setup = spectrumSetup else { return false }
+        let w = written.pointee
+        OSMemoryBarrier()
+        let now = ProcessInfo.processInfo.systemUptime
+        if w == spectrumLastWritten {
+            return now - spectrumLastFresh < 0.15
+        }
+        spectrumLastWritten = w
+        spectrumLastFresh = now
+        let n = Self.spectrumSize
+        let b = spectrumBuffers
+        for i in 0..<n {
+            let j = (w - n + i) & Self.mask
+            b.input[i] = 0.5 * (ringL[j] + ringR[j])
+        }
+        vDSP_vmul(b.input, 1, b.window, 1, b.input, 1, vDSP_Length(n))
+        var split = DSPSplitComplex(realp: b.real, imagp: b.imag)
+        b.input.withMemoryRebound(to: DSPComplex.self, capacity: n / 2) { cp in
+            vDSP_ctoz(cp, 2, &split, 1, vDSP_Length(n / 2))
+        }
+        vDSP_fft_zrip(setup, &split, 1, 12, FFTDirection(FFT_FORWARD))
+        // zrip: Bin 0 enthält Gleichanteil (real) und Nyquist (imag) – beide für die Anzeige unwichtig
+        b.real[0] = 0
+        b.imag[0] = 0
+        vDSP_zvabs(&split, 1, out, 1, vDSP_Length(n / 2))
+        // |zrip| = 2·|DFT|; Amplitude = 2·|DFT| / Σw = |zrip| / Σw
+        var scale = 1 / max(b.windowSum, 1e-9)
+        vDSP_vsmul(out, 1, &scale, out, 1, vDSP_Length(n / 2))
+        out[n / 2] = 0
+        return true
+    }
 }

@@ -93,6 +93,9 @@ enum SnapshotRunner {
                 m.sidePanel = panel
                 m.settings.playerTheme = theme
                 m.settings.visualizer = false
+                m.visualizer.turnOff()
+                m.settings.visualizerTheme = .spectrumGlass
+                m.settings.visualizerMode = .window
                 m.settings.playerBackground = .auto
                 m.player.engine.levels.demoValues = nil
                 LibrarySelectionStore.shared.clear()
@@ -149,6 +152,46 @@ enum SnapshotRunner {
         }))
         list += v2Scenarios(library: library, main: main, big: big, small: small)
         list += studioScenarios(library: library, main: main, big: big, small: small, wide: wide)
+        list += visualizerScenarios(library: library, main: main, big: big, small: small, wide: wide)
+        return list
+    }
+
+    /// Version 2.8: Music Visualizer – alle fünf Themes (hell/dunkel), Fenster, erweiterte Darstellung, Vollbild,
+    /// Auswahl in der Player-Leiste.
+    @MainActor
+    private static func visualizerScenarios(library: @escaping @MainActor (LibrarySection, Destination?, SidePanel?, Bool, PlayerTheme) -> @MainActor (AppModel) -> Void,
+                                            main: @escaping @MainActor () -> AnyView, big: CGSize, small: CGSize, wide: CGSize) -> [Scenario] {
+        func vis(_ theme: VisualizerTheme, on mode: VisualizerMode? = nil) -> @MainActor (AppModel) -> Void {
+            return { m in
+                library(.albums, nil, nil, false, .vinylStudio)(m)
+                m.settings.visualizerTheme = theme
+                if let mode { m.visualizer.turnOn(mode) }
+            }
+        }
+        // Jedes Szenario entsteht hell und dunkel (Neon Pulse ist immer dunkel)
+        var list: [Scenario] = VisualizerTheme.allCases.map { theme in
+            let slug = theme.rawValue.lowercased().replacingOccurrences(of: "_", with: "-")
+            return Scenario(name: "90-visualizer-\(slug)", size: CGSize(width: 720, height: 420), prepare: vis(theme),
+                            view: { AnyView(VisualizerSurface(placement: .window)) })
+        }
+        list += [
+            Scenario(name: "91-visualizer-erweitert", size: big, prepare: vis(.liquidWaves, on: .expanded), view: main),
+            Scenario(name: "91-visualizer-erweitert-warteschlange", size: wide, prepare: { m in
+                vis(.auroraFlow, on: .expanded)(m)
+                m.sidePanel = .queue
+            }, view: main),
+            Scenario(name: "91-visualizer-erweitert-klein", size: small, prepare: vis(.neonPulse, on: .expanded), view: main),
+            Scenario(name: "92-visualizer-vollbild", size: CGSize(width: 1440, height: 900), prepare: vis(.orbitalSound, on: .fullscreen),
+                     view: { AnyView(VisualizerSurface(placement: .fullscreen)) }),
+            Scenario(name: "93-visualizer-auswahl", size: CGSize(width: 540, height: 560), prepare: vis(.spectrumGlass, on: .window), view: {
+                AnyView(ZStack(alignment: .top) {
+                    AmbientBackground()
+                    VisualizerQuickPanel().padding(14).glassSurface(RoundedRectangle(cornerRadius: Radius.card, style: .continuous), strong: true)
+                        .padding(12)
+                })
+            }),
+            Scenario(name: "93-visualizer-player-leiste", size: big, prepare: vis(.spectrumGlass, on: .window), view: main),
+        ]
         return list
     }
 

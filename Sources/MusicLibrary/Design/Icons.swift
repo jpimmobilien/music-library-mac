@@ -292,6 +292,9 @@ enum Icons {
     static let pin = "push_pin"
     static let fullscreen = "fullscreen"
     static let fullscreenExit = "fullscreen_exit"
+    /// Music Visualizer (2.8): schwebendes Fenster bzw. große Fläche im Hauptfenster
+    static let visualizerWindow = "picture_in_picture_alt"
+    static let visualizerExpanded = "open_in_full"
     static let tag = "tag"
     static let manageSearch = "manage_search"
     static let pageInfo = "page_info"

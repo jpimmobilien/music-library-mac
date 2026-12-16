@@ -314,8 +314,8 @@ struct StudioWaveformEditor: View {
                 let flags = NSEvent.modifierFlags
                 // Einrasten an Kanten, Schnittpunkten und Abspielkopf (6 px); ⌥ schaltet es aus
                 let tolerance = flags.contains(.option) ? 0 : Double(6 / width) * (range.upperBound - range.lowerBound)
-                func snapped(_ t: Double, excluding: Double? = nil) -> Double {
-                    tolerance > 0 ? studio.snapCutTime(t, tolerance: tolerance, excluding: excluding) : t
+                let snapped = { (t: Double, excluding: Double?) -> Double in
+                    snap(t, tolerance: tolerance, excluding: excluding)
                 }
                 let t = time(at: g.location.x, range: range, width: width)
                 let moved = abs(g.translation.width) > 0.5
@@ -334,21 +334,21 @@ struct StudioWaveformEditor: View {
                 switch mode {
                 case .handle(let fixed, let moving)?:
                     guard moved || live != nil else { return }
-                    live = ordered(fixed, snapped(t, excluding: moving))
+                    live = ordered(fixed, snapped(t, moving))
                 case .removedEdge(_, let fixed, let moving)?:
                     guard moved || live != nil else { return }
-                    live = ordered(fixed, snapped(t, excluding: moving))
+                    live = ordered(fixed, snapped(t, moving))
                 case .marker(let original)?:
                     guard moved || liveMarker != nil else { return }
-                    liveMarker = snapped(t, excluding: original)
+                    liveMarker = snapped(t, original)
                 case .pending(let a, let additive)?:
                     if abs(g.translation.width) > 3 {
-                        let anchor = snapped(a)
+                        let anchor = snapped(a, nil)
                         mode = .create(anchor: anchor, additive: additive)
-                        live = ordered(anchor, snapped(t))
+                        live = ordered(anchor, snapped(t, nil))
                     }
                 case .create(let a, _)?:
-                    live = ordered(a, snapped(t))
+                    live = ordered(a, snapped(t, nil))
                 case nil:
                     break
                 }
@@ -394,6 +394,10 @@ struct StudioWaveformEditor: View {
 
     private func ordered(_ a: Double, _ b: Double) -> TrimRange {
         TrimRange(start: min(a, b), end: max(a, b))
+    }
+
+    private func snap(_ t: Double, tolerance: Double, excluding: Double?) -> Double {
+        tolerance > 0 ? studio.snapCutTime(t, tolerance: tolerance, excluding: excluding) : t
     }
 
     private func isDragging(edge: Double) -> Bool {
@@ -902,39 +906,39 @@ enum WaveformContextMenu {
     static func make(studio: StudioModel, at t: Double, pixel: Double) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        func add(_ title: String, enabled: Bool = true, _ action: @escaping () -> Void) {
+        let add = { (title: String, enabled: Bool, action: @escaping () -> Void) in
             let item = ClosureMenuItem(title: title, action: action)
             item.isEnabled = enabled
             menu.addItem(item)
         }
-        add("Ab hier vorhören") {
+        add("Ab hier vorhören", true) {
             studio.seek(to: t)
             if !studio.playback.playing { studio.togglePreview() }
         }
         menu.addItem(.separator())
         let nearMarker = studio.cutMarkers.contains { abs($0 - t) <= pixel * 6 }
         if nearMarker {
-            add("Schnittpunkt entfernen") { studio.removeCutMarker(near: t, tolerance: pixel * 6) }
+            add("Schnittpunkt entfernen", true) { studio.removeCutMarker(near: t, tolerance: pixel * 6) }
         } else {
-            add("Schnitt hier setzen") { studio.addCutMarker(at: t) }
+            add("Schnitt hier setzen", true) { studio.addCutMarker(at: t) }
         }
         if let i = studio.removedRanges.firstIndex(where: { t >= $0.start && t <= $0.end }) {
-            add("Diesen Bereich wiederherstellen") { studio.restoreRemoved(at: i) }
-            add("Diesen Bereich markieren") { studio.markPiece(at: t, additive: false) }
+            add("Diesen Bereich wiederherstellen", true) { studio.restoreRemoved(at: i) }
+            add("Diesen Bereich markieren", true) { studio.markPiece(at: t, additive: false) }
         } else {
-            add("Abschnitt markieren") { studio.markPiece(at: t, additive: false) }
-            add("Abschnitt zur Markierung hinzufügen", enabled: !studio.marks.isEmpty) { studio.markPiece(at: t, additive: true) }
+            add("Abschnitt markieren", true) { studio.markPiece(at: t, additive: false) }
+            add("Abschnitt zur Markierung hinzufügen", !studio.marks.isEmpty) { studio.markPiece(at: t, additive: true) }
         }
         if !studio.marks.isEmpty {
             menu.addItem(.separator())
-            add(studio.marks.count == 1 ? "Markierten Bereich entfernen" : "Markierte Bereiche entfernen") { studio.removeMarked() }
-            add("Nur Markierung behalten") { studio.keepMarked() }
-            if studio.marksTouchRemoved { add("Entferntes in der Markierung wiederherstellen") { studio.restoreMarked() } }
-            add("Markierung aufheben") { studio.clearMarks() }
+            add(studio.marks.count == 1 ? "Markierten Bereich entfernen" : "Markierte Bereiche entfernen", true) { studio.removeMarked() }
+            add("Nur Markierung behalten", true) { studio.keepMarked() }
+            if studio.marksTouchRemoved { add("Entferntes in der Markierung wiederherstellen", true) { studio.restoreMarked() } }
+            add("Markierung aufheben", true) { studio.clearMarks() }
         }
         menu.addItem(.separator())
-        add("Rückgängig", enabled: studio.canUndoCut) { studio.undoCut() }
-        add("Wiederherstellen", enabled: studio.canRedoCut) { studio.redoCut() }
+        add("Rückgängig", studio.canUndoCut) { studio.undoCut() }
+        add("Wiederherstellen", studio.canRedoCut) { studio.redoCut() }
         return menu
     }
 }

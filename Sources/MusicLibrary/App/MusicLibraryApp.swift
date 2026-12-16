@@ -73,6 +73,7 @@ struct ThemedRoot<Content: View>: View {
             .environmentObject(model)
             .environmentObject(model.player)
             .environmentObject(model.metadata)
+            .environmentObject(model.visualizer)
             .musicTheme(glass: model.settings.glassEffects)
             .environment(\.performanceMode, model.settings.reduceTransparency)
             .environment(\.continuousMotion, model.settings.animationLevel != .off && !SystemMotion.reduce)
@@ -234,6 +235,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     private func installKeyMonitor(model: AppModel) {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Das Visualizer-Fenster hat eigene Tasten (Esc, Pfeile, Leertaste)
+            if event.window?.frameAutosaveName == "MusicVisualizer" { return event }
             // In Textfeldern bleibt alles beim Alten
             if let responder = event.window?.firstResponder, responder is NSText || responder is NSTextView { return event }
             guard event.window?.isKeyWindow == true else { return event }
@@ -411,6 +414,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut("m", modifiers: [.command, .option])
             Button("Equalizer") { WindowRouter.shared.openEqualizer() }
                 .keyboardShortcut("e", modifiers: [.command, .option])
+            VisualizerMenu(model: model, visualizer: model.visualizer)
             Divider()
             Button("Zurück") { model.back() }
                 .keyboardShortcut("[", modifiers: .command)
