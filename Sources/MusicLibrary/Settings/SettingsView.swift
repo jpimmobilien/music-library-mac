@@ -382,6 +382,7 @@ private struct PlayerDesignSettings: View {
         EditorCard(title: "Hintergrund") {
             PlayerBackgroundPicker(showsTitle: false)
         }
+        MusicVisualizerSettings(visualizer: model.visualizer)
         EditorCard(title: "Mini-Player") {
             SettingRow(title: "Größe",
                        text: "Der schwebende Player am unteren Fensterrand. „Sehr groß“ und „Riesig“ zeigen Lautstärke, Equalizer und Tonhöhe direkt in der Leiste.") {
@@ -397,6 +398,37 @@ private struct PlayerDesignSettings: View {
             ToggleRow(title: "Player-Design im Mini-Player",
                       text: "Zeigt die kleine drehende Platte, Kassette oder CD des gewählten Designs statt nur des Covers.",
                       isOn: model.binding(\.miniPlayerShowsDesign))
+        }
+    }
+}
+
+/// Music Visualizer (2.8): Theme mit Vorschauen, Darstellung, Fenster im Vordergrund.
+private struct MusicVisualizerSettings: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var visualizer: MusicVisualizer
+
+    var body: some View {
+        EditorCard(title: "Music Visualizer") {
+            ToggleRow(title: "Visualizer",
+                      text: "Animierte Darstellung der Musik in Echtzeit (Bass, Mitten, Höhen). Ein- und ausschalten auch mit dem Schalter in der Player-Leiste oder ⌥⌘V; die Wiedergabe läuft dabei ungestört weiter.",
+                      isOn: Binding(get: { visualizer.isOn }, set: { $0 ? visualizer.turnOn() : visualizer.turnOff() }))
+            Hairline()
+            SettingRow(title: "Darstellung", text: "Schwebendes Fenster, großer Bereich im Hauptfenster oder ganzer Bildschirm (Esc beendet das Vollbild).") {
+                EmptyView()
+            }
+            SegmentedControl(options: VisualizerMode.allCases,
+                             selection: Binding(get: { visualizer.isOn ? visualizer.presentedMode : model.settings.visualizerMode },
+                                                set: { m in
+                                                    if visualizer.isOn { visualizer.setMode(m) } else { model.settings.visualizerMode = m }
+                                                }),
+                             label: { $0.label })
+                .frame(maxWidth: 420)
+            Hairline()
+            ToggleRow(title: "Fenster immer im Vordergrund",
+                      text: "Das Visualizer-Fenster bleibt über der Bibliothek sichtbar, auch beim Wechsel der Bereiche.",
+                      isOn: model.binding(\.visualizerWindowFloats))
+            Hairline()
+            VisualizerThemePicker()
         }
     }
 }

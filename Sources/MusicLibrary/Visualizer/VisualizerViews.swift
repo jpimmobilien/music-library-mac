@@ -16,6 +16,10 @@ struct VisualizerCanvas: View {
     var preview = false
     /// Beispielsignal statt Wiedergabe (Vorschauen ohne Musik).
     var demo = false
+    /// Mausbewegung über der Fläche (Bedienleiste einblenden).
+    var onPointer: (() -> Void)? = nil
+    /// Doppelklick (Vollbild ein/aus).
+    var onDoubleClick: (() -> Void)? = nil
     @Environment(\.musicColors) private var colors
     @Environment(\.continuousMotion) private var motion
 
@@ -26,7 +30,8 @@ struct VisualizerCanvas: View {
             VisualizerStill(theme: theme, dark: dark, tint: tint, preview: preview)
         } else {
             VisualizerMetalView(config: VisualizerMTKView.Config(theme: theme, dark: dark, tint: tint, playing: playing,
-                                                                  preview: preview, demo: demo, motion: motion ? 1 : 0.35))
+                                                                  preview: preview, demo: demo, motion: motion ? 1 : 0.35),
+                                onPointer: onPointer, onDoubleClick: onDoubleClick)
         }
     }
 
@@ -44,7 +49,7 @@ struct VisualizerStill: View {
 
     var body: some View {
         GeometryReader { geo in
-            let scale = preview ? 1.0 : 1.0
+            let scale = 2.0
             let w = max(Int(geo.size.width * scale), 8), h = max(Int(geo.size.height * scale), 8)
             if let image = Self.render(theme: theme, dark: dark, tint: tint, width: w, height: h) {
                 Image(decorative: image, scale: 1)
@@ -70,16 +75,22 @@ struct VisualizerStill: View {
 
 private struct VisualizerMetalView: NSViewRepresentable {
     let config: VisualizerMTKView.Config
+    var onPointer: (() -> Void)?
+    var onDoubleClick: (() -> Void)?
 
     func makeNSView(context: Context) -> VisualizerMTKView {
         let view = VisualizerMTKView(frame: NSRect(x: 0, y: 0, width: 64, height: 64), device: VisualizerRenderer.shared?.device)
         view.meter = AppModel.shared?.player.engine.levels
+        view.onPointer = onPointer
+        view.onDoubleClick = onDoubleClick
         view.apply(config)
         VisualizerRenderer.shared?.prepare()
         return view
     }
 
     func updateNSView(_ view: VisualizerMTKView, context: Context) {
+        view.onPointer = onPointer
+        view.onDoubleClick = onDoubleClick
         view.apply(config)
     }
 
@@ -104,6 +115,9 @@ final class VisualizerMTKView: MTKView {
 
     /// Pegelabgriff der Wiedergabe (nil in Vorschauen ohne Player).
     var meter: LevelMeter?
+    var onPointer: (() -> Void)?
+    var onDoubleClick: (() -> Void)?
+    private var tracking: NSTrackingArea?
     /// Höchstzahl an Bildpunkten (wird bei hoher GPU-Last verringert).
     var pixelBudget: Double = 3_000_000 { didSet { if pixelBudget != oldValue { updateDrawableSize() } } }
 
@@ -144,6 +158,7 @@ final class VisualizerMTKView: MTKView {
         if old == nil || old?.preview != c.preview {
             preferredFramesPerSecond = c.preview ? 30 : 60
             pixelBudget = c.preview ? 140_000 : Self.defaultBudget
+            updateTrackingAreas()
         }
         if let old, old.theme != c.theme { themeChangedAt = CACurrentMediaTime() }
         if old != c { idleFrames = 0 }
@@ -162,6 +177,46 @@ final class VisualizerMTKView: MTKView {
         guard let c = config else { return }
         let run = !stopped && visible && (c.demo || c.playing || idleFrames < 45)
         if isPaused == run { isPaused = !run }
+    }
+
+    // MARK: Maus
+
+    /// Vorschauen (in Schaltflächen) lassen Klicks durch; die große Fläche nimmt Doppelklick und Verschieben an.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        config?.preview == true ? nil : super.hitTest(point)
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        guard config?.preview != true else { tracking = nil; return }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        onPointer?()
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        onPointer?()
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onPointer?()
+        if event.clickCount == 2, let onDoubleClick {
+            onDoubleClick()
+            return
+        }
+        // Im eigenen Fenster: Ziehen an der Fläche verschiebt das Fenster
+        if let window, window.frameAutosaveName == "MusicVisualizer", !window.styleMask.contains(.fullScreen) {
+            window.performDrag(with: event)
+            return
+        }
+        super.mouseDown(with: event)
     }
 
     // MARK: Größe und Sichtbarkeit
@@ -310,12 +365,13 @@ struct VisualizerSurface: View {
     var body: some View {
         let theme = model.settings.visualizerTheme
         ZStack {
-            VisualizerCanvas(theme: theme, playing: player.isPlaying)
+            VisualizerCanvas(theme: theme, playing: player.isPlaying, onPointer: { poke() },
+                             onDoubleClick: { model.visualizer.toggleFullscreen() })
                 .id(placement)
             if controls || menuOpen {
                 VStack(spacing: 0) {
                     HStack(alignment: .top) {
-                        if placement != .window { nowPlaying }
+                        if placement != .window { VisualizerNowPlaying() }
                         Spacer(minLength: 12)
                         VisualizerControlBar(placement: placement, menuOpen: $menuOpen)
                     }
@@ -337,16 +393,38 @@ struct VisualizerSurface: View {
             case .ended: scheduleHide(after: 0.8)
             }
         }
-        .onTapGesture(count: 2) { model.visualizer.toggleFullscreen() }
         .onAppear { poke() }
         .onDisappear { hideTask?.cancel() }
         .animation(Motion.easeOut(Motion.medium), value: controls)
-        .preferredColorScheme(theme.alwaysDark || placement == .fullscreen ? .dark : nil)
+        // Neon Pulse und Vollbild immer dunkel – nur hier, nicht für das ganze Fenster
+        .modifier(VisualizerDarkOverride(active: theme.alwaysDark || placement == .fullscreen))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Music Visualizer – \(theme.label)")
     }
 
-    private var nowPlaying: some View {
+    /// Mausbewegung: Bedienleiste zeigen und Ausblenden neu planen (Vollbild: Zeiger mit ausblenden).
+    private func poke() {
+        if !controls { controls = true }
+        scheduleHide(after: placement == .fullscreen ? 2.6 : 3.0)
+    }
+
+    private func scheduleHide(after seconds: Double) {
+        hideTask?.cancel()
+        hideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled, !menuOpen else { return }
+            controls = false
+            if placement == .fullscreen { NSCursor.setHiddenUntilMouseMoves(true) }
+        }
+    }
+}
+
+/// Titel und Interpret (erweitert und Vollbild).
+private struct VisualizerNowPlaying: View {
+    @EnvironmentObject private var player: PlayerService
+    @Environment(\.musicColors) private var colors
+
+    var body: some View {
         HStack(spacing: 10) {
             if let t = player.current {
                 VStack(alignment: .leading, spacing: 2) {
@@ -367,21 +445,19 @@ struct VisualizerSurface: View {
         .glassSurface(RoundedRectangle(cornerRadius: 16, style: .continuous), strong: true)
         .opacity(player.current == nil ? 0 : 1)
     }
+}
 
-    /// Mausbewegung: Bedienleiste zeigen und Ausblenden neu planen (Vollbild: Zeiger mit ausblenden).
-    private func poke() {
-        if !controls { controls = true }
-        scheduleHide(after: placement == .fullscreen ? 2.2 : 2.8)
-    }
+/// Dunkle Farben nur für diesen Teil der Oberfläche.
+private struct VisualizerDarkOverride: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.musicColors) private var colors
+    let active: Bool
 
-    private func scheduleHide(after seconds: Double) {
-        hideTask?.cancel()
-        hideTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            guard !Task.isCancelled, !menuOpen else { return }
-            controls = false
-            if placement == .fullscreen { NSCursor.setHiddenUntilMouseMoves(true) }
-        }
+    func body(content: Content) -> some View {
+        // Gleiche Ansichtsstruktur in beiden Fällen – die Metal-Fläche bleibt beim Theme-Wechsel erhalten
+        content
+            .environment(\.colorScheme, active ? .dark : scheme)
+            .environment(\.musicColors, active ? MusicColors.forScheme(.dark) : colors)
     }
 }
 
