@@ -550,6 +550,7 @@ final class StudioModel: ObservableObject {
         if let file = source.localFile, FileManager.default.fileExists(atPath: file.path) {
             prepare = .ready
             if waveform == nil { computeWaveform(file) }
+            restoreCutDraftIfAvailable()
             return
         }
         let generation = sourceGeneration
@@ -573,6 +574,8 @@ final class StudioModel: ObservableObject {
                 guard generation == self.sourceGeneration else { return }
                 self.prepare = .ready
                 self.computeWaveform(file)
+                // Internet-Quelle: gespeicherten Schnitt erst mit sichtbarer Wellenform fortsetzen
+                self.restoreCutDraftIfAvailable()
             } catch {
                 guard generation == self.sourceGeneration else { return }
                 self.prepare = .failed(Self.message(error))
@@ -646,7 +649,6 @@ final class StudioModel: ObservableObject {
         prepare = info.kind.supportsAudio ? .needed : .notNeeded
         sourceState = .ready
         if info.thumbnail == nil, info.thumbnailURL != nil { loadThumbnail(for: info) }
-        restoreCutDraftIfAvailable()
     }
 
     private func loadThumbnail(for info: SourceInfo) {

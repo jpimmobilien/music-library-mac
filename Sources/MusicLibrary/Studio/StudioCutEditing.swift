@@ -326,11 +326,12 @@ extension StudioModel {
         CutDraftStore(directory: supportDirectory.appendingPathComponent("Schnitte", isDirectory: true))
     }
 
-    /// Schlüssel und Fingerabdruck der aktuellen Quelle (Größe und Änderungsdatum der lokalen Datei).
+    /// Schlüssel und Fingerabdruck der aktuellen Quelle (Größe und Änderungsdatum der lokalen Datei; Internet-Quellen
+    /// nur über die Adresse – die zwischengespeicherte Tonspur kann neu geladen werden – und die Länge).
     private var draftIdentity: (key: String, size: Int64?, modified: Double?)? {
         guard let source else { return nil }
         let key = Self.historyKey(source)
-        guard let file = source.localFile ?? (source.kind == .localFile ? source.url : nil),
+        guard source.kind == .localFile, let file = source.localFile ?? source.url as URL?,
               let attrs = try? FileManager.default.attributesOfItem(atPath: file.path) else { return (key, nil, nil) }
         let size = (attrs[.size] as? NSNumber)?.int64Value
         let mod = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970
