@@ -287,8 +287,11 @@ struct StudioReplaceDialogView: View {
                 point(Icons.label, "Tags, Cover und Liedtexte bleiben erhalten.")
                 if let badge = studio.passthroughBadge {
                     point(Icons.check, passthroughText(badge))
-                } else if studio.activeTrackEdit != nil, let f = studio.originalFormat, !f.isLossless {
+                } else if studio.activeTrackEdit != nil || studio.hasCutRemovals, let f = studio.originalFormat, !f.isLossless {
                     point(Icons.info, "\(f.label) wird dafür neu kodiert (gleiche Bitrate) – ein kleiner, meist unhörbarer Qualitätsverlust ist dabei unvermeidlich.")
+                }
+                if studio.hasCutRemovals {
+                    point(Icons.cut, "Die Schnittstellen werden kurz überblendet (10 ms), damit nichts knackt.")
                 }
             }
             .padding(14)
@@ -311,6 +314,11 @@ struct StudioReplaceDialogView: View {
     }
 
     private func replaceText(title: String, sel: TrimRange) -> String {
+        if let cut = studio.cutSummaryText {
+            let edit = studio.activeTrackEdit.map { " mit den Änderungen (\($0.summary))" } ?? ""
+            let part = studio.exportWholeFile ? "" : " im Ausschnitt \(StudioTime.format(sel.start, millis: false)) – \(StudioTime.format(sel.end, millis: false))"
+            return "„\(title)“ wird geschnitten neu geschrieben\(edit)\(part): \(cut)."
+        }
         if let edit = studio.activeTrackEdit {
             let part = studio.exportWholeFile ? "" : " (Ausschnitt \(StudioTime.format(sel.start, millis: false)) – \(StudioTime.format(sel.end, millis: false)))"
             return "„\(title)“ wird mit den Änderungen neu geschrieben\(part): \(edit.summary)."

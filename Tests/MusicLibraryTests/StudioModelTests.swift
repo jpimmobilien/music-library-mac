@@ -78,7 +78,8 @@ final class FakeExporter: AudioExporting, @unchecked Sendable {
         }
         if shouldFail { throw StudioError.encodeFailed("Testfehler") }
         try data.write(to: request.output)
-        return ExportResult(output: request.output, duration: duration ?? request.trim?.length ?? 120, sampleRate: 44_100, channels: 2,
+        let expected = request.cuts.flatMap { $0.hasRemovals ? $0.resultDuration : nil } ?? request.trim?.length
+        return ExportResult(output: request.output, duration: duration ?? expected ?? 120, sampleRate: 44_100, channels: 2,
                             bitDepth: nil, bitrateKbps: 320, fileSize: Int64(data.count), tagsWritten: true, passthrough: request.preferPassthrough)
     }
 }
@@ -184,6 +185,8 @@ final class FakePreview: StudioPreviewing {
     func stop() { stops += 1; isPlaying = false }
     var edits: [TrackEdit?] = []
     func setEdit(_ edit: TrackEdit?, normalizationGainDb: Double?) { edits.append(edit) }
+    var cuts: [CutList?] = []
+    func setCuts(_ cuts: CutList?) { self.cuts.append(cuts) }
 }
 
 struct FakeTools: StudioToolManaging {
@@ -982,5 +985,254 @@ final class StudioModelTests: XCTestCase {
         XCTAssertEqual(model.mode, .convert)
         XCTAssertTrue(model.trackEdit.isNeutral)
         XCTAssertNil(model.trackAnalysis)
+    }
+
+    // MARK: Mehrfach-Schnitt (2.8)
+
+    private func openCutTrack(_ model: StudioModel) async throws -> URL {
+        let (_, original) = try libraryTrack()
+        model.openLibraryTrack(7)
+        await waitUntil("Titel bereit") { model.sourceState == .ready }
+        await waitUntil("Wellenform") { model.waveform != nil }
+        return original
+    }
+
+    func testMarkRemoveKeepRestoreWithUndoRedo() async throws {
+        let model = makeModel()
+        _ = try await openCutTrack(model)
+        XCTAssertTrue(model.cutIsPristine)
+        XCTAssertFalse(model.canUndoCut)
+
+        // Zwei Bereiche markieren (⌘ = zusätzlich) und entfernen
+        model.mark(TrimRange(start: 10, end: 20), additive: false)
+        model.mark(TrimRange(start: 50, end: 55), additive: true)
+        XCTAssertEqual(model.marks.count, 2)
+        model.removeMarked()
+        XCTAssertEqual(model.removedRanges, [TrimRange(start: 10, end: 20), TrimRange(start: 50, end: 55)])
+        XCTAssertTrue(model.marks.isEmpty)
+        XCTAssertTrue(model.hasCutRemovals)
+        XCTAssertEqual(model.resultDuration, 105, accuracy: 1e-9)
+        XCTAssertEqual(model.cutSummaryText, "Ergebnis 1:45.000 · 2 Bereiche entfernt")
+        XCTAssertTrue(library.toasts.contains { $0.text.hasPrefix("2 Bereiche entfernt") && $0.action == "Rückgängig" })
+
+        // Rückgängig / Wiederherstellen
+        model.undoCut()
+        XCTAssertTrue(model.removedRanges.isEmpty)
+        XCTAssertEqual(model.resultDuration, 120, accuracy: 1e-9)
+        model.redoCut()
+        XCTAssertEqual(model.removedRanges.count, 2)
+        XCTAssertFalse(model.canRedoCut)
+
+        // Angrenzender Bereich wird zusammengefasst
+        model.mark(TrimRange(start: 20, end: 25), additive: false)
+        model.removeMarked()
+        XCTAssertEqual(model.removedRanges, [TrimRange(start: 10, end: 25), TrimRange(start: 50, end: 55)])
+
+        // Teil wiederherstellen
+        model.mark(TrimRange(start: 15, end: 60), additive: false)
+        XCTAssertTrue(model.marksTouchRemoved)
+        model.restoreMarked()
+        XCTAssertEqual(model.removedRanges, [TrimRange(start: 10, end: 15)])
+
+        // Nur Markierungen behalten: Anfang/Ende außen, Lücke dazwischen entfernt
+        model.mark(TrimRange(start: 30, end: 40), additive: false)
+        model.mark(TrimRange(start: 70, end: 80), additive: true)
+        model.keepMarked()
+        XCTAssertFalse(model.exportWholeFile)
+        XCTAssertEqual(model.selection, TrimRange(start: 30, end: 80))
+        XCTAssertEqual(model.removedRanges, [TrimRange(start: 40, end: 70)], "Bereiche außerhalb von Anfang…Ende fallen weg")
+        XCTAssertEqual(model.resultDuration, 20, accuracy: 1e-9)
+
+        // Alles zurücksetzen – und Schritt für Schritt rückgängig
+        model.resetCuts()
+        XCTAssertTrue(model.cutIsPristine)
+        model.undoCut()
+        XCTAssertEqual(model.selection, TrimRange(start: 30, end: 80))
+        model.undoCut()
+        XCTAssertEqual(model.removedRanges, [TrimRange(start: 10, end: 15)])
+        XCTAssertTrue(model.exportWholeFile)
+    }
+
+    func testCutsAtStartEndAndMarkersAndShortPieces() async throws {
+        let model = makeModel()
+        _ = try await openCutTrack(model)
+        // Am Anfang und am Ende entfernen
+        model.mark(TrimRange(start: 0, end: 5), additive: false)
+        model.mark(TrimRange(start: 115, end: 120), additive: true)
+        model.removeMarked()
+        XCTAssertEqual(model.cutList.keptSegments, [TrimRange(start: 5, end: 115)])
+        // Sehr kurzer Rest zwischen zwei Bereichen (20 ms) bleibt erhalten
+        model.mark(TrimRange(start: 30, end: 40), additive: false)
+        model.mark(TrimRange(start: 40.02, end: 50), additive: true)
+        model.removeMarked()
+        XCTAssertEqual(model.cutList.keptSegments.count, 3)
+        XCTAssertEqual(model.cutList.keptSegments[1].length, 0.02, accuracy: 1e-9)
+        XCTAssertEqual(model.resultDuration, 110 - 19.98, accuracy: 1e-9)
+
+        // Schnittpunkt am Abspielkopf (nicht in entfernten Bereichen), Abschnitt per Doppelklick markieren
+        model.seek(to: 80)
+        model.addCutMarkerAtPlayhead()
+        XCTAssertEqual(model.cutMarkers, [80])
+        model.markPiece(at: 90, additive: false)
+        XCTAssertEqual(model.marks, [TrimRange(start: 80, end: 115)])
+        model.seek(to: 35)
+        model.addCutMarkerAtPlayhead()
+        XCTAssertEqual(model.cutMarkers, [80], "kein Schnittpunkt in einem entfernten Bereich")
+        model.moveCutMarker(from: 80, to: 85)
+        XCTAssertEqual(model.cutMarkers, [85])
+        model.removeCutMarker(near: 85.001, tolerance: 0.01)
+        XCTAssertTrue(model.cutMarkers.isEmpty)
+        model.undoCut()
+        XCTAssertEqual(model.cutMarkers, [85])
+
+        // Rand eines entfernten Bereichs verschieben; auf null zusammengeschoben = wiederhergestellt
+        let i = try XCTUnwrap(model.removedRanges.firstIndex { $0.start == 30 })
+        model.setRemovedRange(at: i, to: TrimRange(start: 32, end: 40))
+        XCTAssertTrue(model.removedRanges.contains(TrimRange(start: 32, end: 40)))
+
+        // Navigation zu den Kanten
+        model.seek(to: 31)
+        model.jumpToNextBoundary()
+        XCTAssertEqual(model.playback.playhead, 32, accuracy: 1e-9)
+        model.jumpToPreviousBoundary()
+        XCTAssertEqual(model.playback.playhead, 5, accuracy: 1e-9)
+    }
+
+    func testCutsGoIntoPreviewAndExportWithMetadata() async throws {
+        let preview = FakePreview()
+        let model = makeModel(preview: preview)
+        let original = try await openCutTrack(model)
+        model.mark(TrimRange(start: 10, end: 20), additive: false)
+        model.mark(TrimRange(start: 60, end: 90), additive: true)
+        model.removeMarked()
+        XCTAssertEqual(preview.cuts.last??.removed, model.removedRanges, "Vorhören spielt das Ergebnis")
+        model.previewResult = false
+        XCTAssertNil(preview.cuts.last ?? nil, "Original vorhören")
+        model.previewResult = true
+        XCTAssertNotNil(preview.cuts.last ?? nil)
+
+        // Hinter dem letzten behaltenen Abschnitt beginnt Vorhören wieder beim ersten
+        model.mark(TrimRange(start: 100, end: 120), additive: false)
+        model.removeMarked()
+        model.seek(to: 105)
+        model.togglePreview()
+        XCTAssertEqual(preview.plays.last?.start ?? -1, 0, accuracy: 1e-9)
+        model.togglePreview()
+        model.undoCut()
+
+        let job = try XCTUnwrap(model.addToQueue())
+        XCTAssertFalse(job.preferPassthrough, "mehrere Schnitte: auf das Sample genau neu kodiert")
+        XCTAssertEqual(job.cuts?.removed, [TrimRange(start: 10, end: 20), TrimRange(start: 60, end: 90)])
+        XCTAssertEqual(job.expectedLength ?? 0, 80, accuracy: 1e-9)
+        await waitUntil("fertig") { model.job(job.id)?.phase == .done }
+        let request = try XCTUnwrap(exporter.allRequests.last)
+        XCTAssertEqual(request.cuts?.removed.count, 2)
+        XCTAssertEqual(request.copyTagsFrom?.path, original.path, "Tags und Cover kommen vom Original")
+        XCTAssertEqual(request.metadata.title, "Nordlicht")
+        XCTAssertEqual(content(original.path), "ORIGINAL-AUDIO", "Original unverändert")
+        let entry = try XCTUnwrap(model.history.entries.first)
+        XCTAssertTrue(entry.formatSummary.contains("2 Bereiche entfernt"), entry.formatSummary)
+    }
+
+    func testReplaceOriginalWithCutsChecksResultLength() async throws {
+        let model = makeModel()
+        let original = try await openCutTrack(model)
+        model.mark(TrimRange(start: 30, end: 45), additive: false)
+        model.removeMarked()
+        model.cutSaveMode = .replaceOriginal
+        exporter.content = Data("GESCHNITTEN".utf8)
+        let job = try XCTUnwrap(model.addToQueue())
+        await waitUntil("fertig") { model.job(job.id)?.phase == .done }
+        XCTAssertEqual(content(original.path), "GESCHNITTEN")
+        XCTAssertNotNil(model.history.entries.first?.backupPath, "Sicherung des Originals")
+
+    }
+
+    func testReplaceOriginalWithCutsRefusesWrongLength() async throws {
+        let model = makeModel()
+        let original = try await openCutTrack(model)
+        model.mark(TrimRange(start: 30, end: 45), additive: false)
+        model.mark(TrimRange(start: 60, end: 75), additive: true)
+        model.removeMarked()
+        model.cutSaveMode = .replaceOriginal
+        // Ergebnis wäre 90 s – die Datei hat aber 120 s: Original bleibt unverändert
+        exporter.resultDuration = 120
+        let bad = try XCTUnwrap(model.addToQueue())
+        await waitUntil("abgebrochen") { model.job(bad.id)?.phase == .failed }
+        XCTAssertTrue(model.job(bad.id)?.error?.contains("Original bleibt unverändert") ?? false)
+        XCTAssertEqual(content(original.path), "ORIGINAL-AUDIO")
+    }
+
+    func testCutDraftIsSavedRestoredAndDiscarded() async throws {
+        let support = temp.appendingPathComponent("Support", isDirectory: true)
+        let model = makeModel(support: support)
+        let original = try await openCutTrack(model)
+        model.mark(TrimRange(start: 10, end: 20), additive: false)
+        model.removeMarked()
+        model.fadeIn = 1.5
+        let drafts = support.appendingPathComponent("Schnitte", isDirectory: true)
+        func draftCount() -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: drafts.path)) ?? []).filter { $0.hasSuffix(".json") }.count }
+        await waitUntil("Entwurf gespeichert") { draftCount() == 1 }
+
+        // Abbruch: Quelle schließen, später wieder öffnen → Schnitt wird fortgesetzt
+        model.clearSource()
+        XCTAssertTrue(model.removedRanges.isEmpty)
+        let again = makeModel(support: support)
+        again.openLibraryTrack(7)
+        await waitUntil("fortgesetzt") { again.removedRanges == [TrimRange(start: 10, end: 20)] }
+        XCTAssertEqual(again.fadeIn, 1.5)
+        XCTAssertTrue(library.toasts.contains { $0.text.hasPrefix("Letzter Schnitt fortgesetzt") && $0.action == "Verwerfen" })
+        XCTAssertFalse(again.canUndoCut, "fortgesetzter Entwurf beginnt ohne Verlauf")
+
+        // Verwerfen löscht den Entwurf
+        again.discardCutDraft()
+        XCTAssertTrue(again.removedRanges.isEmpty)
+        XCTAssertEqual(again.fadeIn, 0)
+        await waitUntil("Entwurf gelöscht") { draftCount() == 0 }
+
+        // Entwurf einer geänderten Datei wird nicht angewendet
+        again.mark(TrimRange(start: 40, end: 50), additive: false)
+        again.removeMarked()
+        await waitUntil("Entwurf gespeichert") { draftCount() == 1 }
+        again.clearSource()
+        try Data("ANDERE-FASSUNG-MIT-ANDERER-LAENGE".utf8).write(to: original)
+        let third = makeModel(support: support)
+        third.openLibraryTrack(7)
+        await waitUntil("Titel bereit") { third.sourceState == .ready }
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertTrue(third.removedRanges.isEmpty, "Datei geändert: Entwurf passt nicht mehr")
+    }
+
+    func testDraftIsRemovedAfterSuccessfulExportAndNewSourceResets() async throws {
+        let support = temp.appendingPathComponent("Support", isDirectory: true)
+        let model = makeModel(support: support)
+        _ = try await openCutTrack(model)
+        model.mark(TrimRange(start: 10, end: 20), additive: false)
+        model.removeMarked()
+        let drafts = support.appendingPathComponent("Schnitte", isDirectory: true)
+        func draftCount() -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: drafts.path)) ?? []).filter { $0.hasSuffix(".json") }.count }
+        await waitUntil("Entwurf gespeichert") { draftCount() == 1 }
+        let job = try XCTUnwrap(model.addToQueue())
+        await waitUntil("fertig") { model.job(job.id)?.phase == .done }
+        await waitUntil("Entwurf erledigt") { draftCount() == 0 }
+
+        // Neue Quelle: Schnitt und Verlauf zurück
+        let other = try file("Musik/Anderer.wav")
+        model.importFiles([other])
+        await waitUntil("andere Quelle") { model.source?.url == other && model.sourceState == .ready }
+        XCTAssertTrue(model.removedRanges.isEmpty)
+        XCTAssertFalse(model.canUndoCut)
+    }
+
+    func testEditModeWithOnlyCutsCanBeSaved() async throws {
+        let model = makeModel()
+        _ = try libraryTrack()
+        model.openTrackEditor(7)
+        await waitUntil("bereit") { model.sourceState == .ready && model.mode == .edit }
+        await waitUntil("Wellenform") { model.waveform != nil }
+        XCTAssertTrue(model.editHasNoChanges)
+        model.mark(TrimRange(start: 10, end: 12), additive: false)
+        model.removeMarked()
+        XCTAssertFalse(model.editHasNoChanges, "ein entfernter Bereich ist eine Änderung")
     }
 }

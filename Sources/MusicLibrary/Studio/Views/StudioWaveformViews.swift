@@ -14,7 +14,7 @@ struct StudioEditorCard: View {
 
     var body: some View {
         let ready = studio.waveform != nil && !studio.needsPreparation
-        StudioCard(icon: studio.isLibraryTrack ? Icons.cut : Icons.waveform, title: studio.mode == .edit ? "Beschneiden" : "Ausschnitt", subtitle: subtitle) {
+        StudioCard(icon: studio.isLibraryTrack ? Icons.cut : Icons.waveform, title: "Schnitt", subtitle: subtitle) {
             StudioZoomControls(studio: studio)
                 .disabled(!ready)
                 .opacity(ready ? 1 : 0.5)
@@ -27,9 +27,22 @@ struct StudioEditorCard: View {
                 } else {
                     StudioWaveformPlaceholder(progress: studio.waveformProgress)
                 }
+                if ready {
+                    StudioCutToolbar(studio: studio)
+                    if studio.hasCutRemovals {
+                        StudioResultStrip(studio: studio)
+                            .transition(.opacity)
+                    }
+                }
                 StudioTransportBar(studio: studio)
                     .disabled(!ready)
+                if ready && !studio.removedRanges.isEmpty {
+                    StudioCutList(studio: studio)
+                        .transition(.opacity)
+                }
             }
+            .animation(Motion.easeOut(Motion.short), value: studio.hasCutRemovals)
+            .animation(Motion.easeOut(Motion.short), value: studio.removedRanges.isEmpty)
         }
     }
 
@@ -37,8 +50,11 @@ struct StudioEditorCard: View {
         if studio.needsPreparation { return "Zum Schneiden die Audiospur laden – oder direkt die ganze Datei exportieren" }
         if studio.waveform == nil { return "Wellenform wird vorbereitet" }
         let sel = studio.shownSelection
-        if studio.exportWholeFile { return "Ganze Datei · \(StudioTime.format(studio.duration, millis: false))" }
-        return "\(StudioTime.format(sel.start)) – \(StudioTime.format(sel.end)) · Länge \(StudioTime.format(sel.length))"
+        let outer = studio.exportWholeFile
+            ? "Ganze Datei · \(StudioTime.format(studio.duration, millis: false))"
+            : "\(StudioTime.format(sel.start)) – \(StudioTime.format(sel.end)) · Länge \(StudioTime.format(sel.length))"
+        if let cut = studio.cutSummaryText { return "\(outer) · \(cut)" }
+        return outer
     }
 }
 
@@ -70,18 +86,32 @@ struct StudioWaveformEditor: View {
     @Environment(\.musicColors) private var colors
     @Environment(\.studioWaveHeight) private var waveHeight
     @StateObject private var input = WaveformInputMonitor()
-    /// Auswahl während des Ziehens (wird beim Loslassen übernommen – flüssig, ohne das ganze Studio neu zu zeichnen).
+    /// Bereich während des Ziehens (Auswahl, Markierung oder entfernter Bereich – je nach `mode`); wird beim Loslassen
+    /// übernommen – flüssig, ohne das ganze Studio neu zu zeichnen.
     @State private var live: TrimRange?
+    /// Schnittpunkt während des Ziehens.
+    @State private var liveMarker: Double?
     @State private var mode: DragMode?
     @State private var resizeCursor = false
 
     private enum DragMode: Equatable {
-        /// Griff ziehen; `fixed` = der andere, feststehende Rand.
-        case handle(fixed: Double)
-        /// Neue Auswahl ab `anchor`.
-        case create(anchor: Double)
-        /// Maustaste gedrückt, noch nicht bewegt (Klick = Abspielkopf setzen).
-        case pending(at: Double)
+        /// Griff der Auswahl (Anfang/Ende) ziehen; `fixed` = der andere, feststehende Rand.
+        case handle(fixed: Double, moving: Double)
+        /// Rand eines entfernten Bereichs ziehen.
+        case removedEdge(index: Int, fixed: Double, moving: Double)
+        /// Schnittpunkt verschieben.
+        case marker(original: Double)
+        /// Neue Markierung ab `anchor` (⌘: zusätzlich zu den vorhandenen).
+        case create(anchor: Double, additive: Bool)
+        /// Maustaste gedrückt, noch nicht bewegt (Klick = Abspielkopf setzen, Doppelklick = Abschnitt markieren).
+        case pending(at: Double, additive: Bool)
+    }
+
+    /// Was unter dem Zeiger liegt (Griffe, Ränder entfernter Bereiche, Schnittpunkte).
+    private enum Hit {
+        case handle(fixed: Double, moving: Double)
+        case removedEdge(index: Int, fixed: Double, moving: Double)
+        case marker(Double)
     }
 
     var body: some View {
@@ -89,7 +119,7 @@ struct StudioWaveformEditor: View {
             GeometryReader { geo in
                 let width = max(geo.size.width, 1)
                 let range = studio.visibleRange
-                let sel = live ?? studio.shownSelection
+                let sel = handleLive ?? studio.shownSelection
                 let x0 = x(for: sel.start, range: range, width: width)
                 let x1 = x(for: sel.end, range: range, width: width)
                 ZStack(alignment: .topLeading) {
@@ -106,8 +136,7 @@ struct StudioWaveformEditor: View {
                     switch phase {
                     case .active(let p):
                         input.hoverX = p.x
-                        let near = abs(p.x - x0) <= WaveformMetrics.handleHit || abs(p.x - x1) <= WaveformMetrics.handleHit
-                        setResizeCursor(near && p.y > WaveformMetrics.ruler)
+                        setResizeCursor(hit(at: p, range: range, width: width, sel: sel, x0: x0, x1: x1) != nil)
                     case .ended:
                         input.hoverX = nil
                         setResizeCursor(false)
@@ -134,8 +163,46 @@ struct StudioWaveformEditor: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Wellenform")
-        .accessibilityValue(studio.exportWholeFile ? "Ganze Datei ausgewählt" : "Auswahl von \(StudioTime.format(studio.selection.start)) bis \(StudioTime.format(studio.selection.end))")
-        .accessibilityHint("Ziehen wählt einen Ausschnitt, Klicken setzt den Abspielkopf. Genaue Zeiten in den Feldern Start und Ende.")
+        .accessibilityValue(accessibilityValue)
+        .accessibilityHint("Ziehen markiert einen Bereich, ⌘-Ziehen einen weiteren, Doppelklick markiert einen Abschnitt. Die Entfernen-Taste schneidet Markierungen heraus, B setzt einen Schnitt am Abspielkopf. Klicken setzt den Abspielkopf.")
+    }
+
+    private var accessibilityValue: String {
+        var parts: [String] = []
+        parts.append(studio.exportWholeFile ? "Ganze Datei" : "Von \(StudioTime.format(studio.selection.start)) bis \(StudioTime.format(studio.selection.end))")
+        if let summary = studio.cutSummaryText { parts.append(summary) }
+        if !studio.marks.isEmpty { parts.append(studio.marks.count == 1 ? "1 Markierung" : "\(studio.marks.count) Markierungen") }
+        return parts.joined(separator: ", ")
+    }
+
+    // MARK: Angezeigter Zustand (während des Ziehens mit dem gezogenen Wert)
+
+    private var handleLive: TrimRange? {
+        if case .handle? = mode { return live }
+        return nil
+    }
+
+    private var shownRemoved: [TrimRange] {
+        var r = studio.removedRanges
+        if case .removedEdge(let i, _, _)? = mode, let live, r.indices.contains(i) { r[i] = live }
+        return r
+    }
+
+    private var shownMarks: [TrimRange] {
+        if case .create(_, let additive)? = mode, let live { return (additive ? studio.marks : []) + [live] }
+        return studio.marks
+    }
+
+    private var shownMarkers: [Double] {
+        guard case .marker(let original)? = mode, let liveMarker else { return studio.cutMarkers }
+        var m = studio.cutMarkers
+        if let i = m.indices.min(by: { abs(m[$0] - original) < abs(m[$1] - original) }) { m[i] = liveMarker }
+        return m
+    }
+
+    private var draggedRemovedIndex: Int? {
+        if case .removedEdge(let i, _, _)? = mode, live != nil { return i }
+        return nil
     }
 
     @ViewBuilder
@@ -143,6 +210,7 @@ struct StudioWaveformEditor: View {
         let h = waveHeight
         let bx0 = min(max(x0, 0), width)
         let bx1 = min(max(x1, 0), width)
+        let removed = shownRemoved
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(colors.textPrimary.opacity(colors.dark ? 0.05 : 0.035))
@@ -161,9 +229,38 @@ struct StudioWaveformEditor: View {
                 .offset(x: bx0)
             }
             WaveformCanvas(waveform: waveform, range: range, selection: sel, fadeIn: studio.fadeIn, fadeOut: studio.fadeOut,
-                           selected: colors.accent, muted: colors.textPrimary.opacity(colors.dark ? 0.30 : 0.24))
+                           selected: colors.accent, muted: colors.textPrimary.opacity(colors.dark ? 0.30 : 0.24),
+                           removed: removed.sorted { $0.start < $1.start })
                 .equatable()
                 .frame(width: width, height: h)
+            // Entfernte Bereiche: abgedunkelt und schraffiert, mit Länge
+            ForEach(Array(removed.enumerated()), id: \.offset) { i, r in
+                let rx0 = x(for: r.start, range: range, width: width)
+                let rx1 = x(for: r.end, range: range, width: width)
+                if rx1 >= 0, rx0 <= width {
+                    let a = max(rx0, 0), b = min(rx1, width)
+                    RemovedRangeOverlay(width: max(b - a, 1.5), height: h, length: r.length, active: draggedRemovedIndex == i)
+                        .offset(x: a)
+                }
+            }
+            // Markierungen (zum Entfernen oder Behalten)
+            ForEach(Array(shownMarks.enumerated()), id: \.offset) { _, m in
+                let mx0 = x(for: m.start, range: range, width: width)
+                let mx1 = x(for: m.end, range: range, width: width)
+                if mx1 >= 0, mx0 <= width {
+                    let a = max(mx0, 0), b = min(mx1, width)
+                    MarkOverlay(width: b - a, height: h)
+                        .offset(x: a)
+                }
+            }
+            // Schnittpunkte
+            ForEach(Array(shownMarkers.enumerated()), id: \.offset) { _, t in
+                let mx = x(for: t, range: range, width: width)
+                if mx >= -6, mx <= width + 6 {
+                    CutMarkerView(height: h, active: isDraggingMarker(t))
+                        .offset(x: mx - 5)
+                }
+            }
             if x0 >= -WaveformMetrics.handleHit, x0 <= width + WaveformMetrics.handleHit {
                 TrimHandle(active: isDragging(edge: sel.start), height: h)
                     .offset(x: x0 - 8)
@@ -173,16 +270,16 @@ struct StudioWaveformEditor: View {
                     .offset(x: x1 - 8)
             }
             WaveformPlayhead(playback: studio.playback, range: range, width: width, height: h)
-            if let live, let label = dragLabel(live) {
-                Text(label)
+            if let label = dragLabel() {
+                Text(label.text)
                     .font(Typo.inter(11, .semibold))
                     .monospacedDigit()
-                    .foregroundColor(colors.onAccent)
+                    .foregroundColor(label.danger ? .white : colors.onAccent)
                     .padding(.horizontal, 8)
                     .frame(height: 22)
-                    .background(Capsule().fill(colors.accent))
+                    .background(Capsule().fill(label.danger ? colors.danger : colors.accent))
                     .fixedSize()
-                    .offset(x: min(max(labelX(live, range: range, width: width) - 40, 2), max(2, width - 150)), y: 8)
+                    .offset(x: min(max(x(for: label.at, range: range, width: width) - 40, 2), max(2, width - 190)), y: 8)
                     .allowsHitTesting(false)
             }
         }
@@ -191,46 +288,106 @@ struct StudioWaveformEditor: View {
 
     // MARK: Gesten
 
+    private func hit(at p: CGPoint, range: ClosedRange<Double>, width: CGFloat, sel: TrimRange, x0: CGFloat, x1: CGFloat) -> Hit? {
+        guard p.y > WaveformMetrics.ruler else { return nil }
+        var best: (hit: Hit, distance: CGFloat)?
+        func consider(_ h: Hit, _ d: CGFloat, within limit: CGFloat) {
+            guard d <= limit else { return }
+            if let b = best, b.distance <= d { return }
+            best = (h, d)
+        }
+        consider(.handle(fixed: sel.end, moving: sel.start), abs(p.x - x0), within: WaveformMetrics.handleHit)
+        consider(.handle(fixed: sel.start, moving: sel.end), abs(p.x - x1), within: WaveformMetrics.handleHit)
+        for (i, r) in studio.removedRanges.enumerated() {
+            consider(.removedEdge(index: i, fixed: r.end, moving: r.start), abs(p.x - x(for: r.start, range: range, width: width)), within: 7)
+            consider(.removedEdge(index: i, fixed: r.start, moving: r.end), abs(p.x - x(for: r.end, range: range, width: width)), within: 7)
+        }
+        for m in studio.cutMarkers {
+            consider(.marker(m), abs(p.x - x(for: m, range: range, width: width)), within: 6)
+        }
+        return best?.hit
+    }
+
     private func dragGesture(width: CGFloat, range: ClosedRange<Double>, sel: TrimRange, x0: CGFloat, x1: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { g in
+                let flags = NSEvent.modifierFlags
+                // Einrasten an Kanten, Schnittpunkten und Abspielkopf (6 px); ⌥ schaltet es aus
+                let tolerance = flags.contains(.option) ? 0 : Double(6 / width) * (range.upperBound - range.lowerBound)
+                func snapped(_ t: Double, excluding: Double? = nil) -> Double {
+                    tolerance > 0 ? studio.snapCutTime(t, tolerance: tolerance, excluding: excluding) : t
+                }
                 let t = time(at: g.location.x, range: range, width: width)
+                let moved = abs(g.translation.width) > 0.5
                 if mode == nil {
-                    let sx = g.startLocation.x
-                    let onWave = g.startLocation.y > WaveformMetrics.ruler
-                    let d0 = abs(sx - x0)
-                    let d1 = abs(sx - x1)
-                    if onWave, min(d0, d1) <= WaveformMetrics.handleHit {
-                        mode = .handle(fixed: d0 <= d1 ? sel.end : sel.start)
-                    } else {
-                        mode = .pending(at: time(at: sx, range: range, width: width))
+                    switch hit(at: g.startLocation, range: range, width: width, sel: sel, x0: x0, x1: x1) {
+                    case .handle(let fixed, let moving)?:
+                        mode = .handle(fixed: fixed, moving: moving)
+                    case .removedEdge(let i, let fixed, let moving)?:
+                        mode = .removedEdge(index: i, fixed: fixed, moving: moving)
+                    case .marker(let m)?:
+                        mode = .marker(original: m)
+                    case nil:
+                        mode = .pending(at: time(at: g.startLocation.x, range: range, width: width), additive: flags.contains(.command))
                     }
                 }
                 switch mode {
-                case .handle(let fixed)?:
-                    guard abs(g.translation.width) > 0.5 || live != nil else { return }
-                    live = ordered(fixed, t)
-                case .pending(let a)?:
+                case .handle(let fixed, let moving)?:
+                    guard moved || live != nil else { return }
+                    live = ordered(fixed, snapped(t, excluding: moving))
+                case .removedEdge(_, let fixed, let moving)?:
+                    guard moved || live != nil else { return }
+                    live = ordered(fixed, snapped(t, excluding: moving))
+                case .marker(let original)?:
+                    guard moved || liveMarker != nil else { return }
+                    liveMarker = snapped(t, excluding: original)
+                case .pending(let a, let additive)?:
                     if abs(g.translation.width) > 3 {
-                        mode = .create(anchor: a)
-                        live = ordered(a, t)
+                        let anchor = snapped(a)
+                        mode = .create(anchor: anchor, additive: additive)
+                        live = ordered(anchor, snapped(t))
                     }
-                case .create(let a)?:
-                    live = ordered(a, t)
+                case .create(let a, _)?:
+                    live = ordered(a, snapped(t))
                 case nil:
                     break
                 }
             }
-            .onEnded { g in
+            .onEnded { _ in
                 switch mode {
-                case .pending(let a)?:
-                    studio.seek(to: a)
-                default:
+                case .pending(let a, let additive)?:
+                    let clicks = NSApp.currentEvent?.clickCount ?? 1
+                    if clicks >= 2 {
+                        studio.markPiece(at: a, additive: additive)
+                    } else {
+                        if !additive { studio.clearMarks() }
+                        studio.seek(to: a)
+                    }
+                case .handle?:
                     if let l = live, l.length >= 0.01 {
                         studio.setSelection(start: l.start, end: l.end)
                     }
+                case .removedEdge(let i, _, _)?:
+                    if let l = live {
+                        // Auf null zusammengeschoben: Bereich wiederherstellen
+                        if l.length >= CutList.minimumLength { studio.setRemovedRange(at: i, to: l) } else { studio.restoreRemoved(at: i) }
+                    }
+                case .marker(let original)?:
+                    if let m = liveMarker {
+                        studio.moveCutMarker(from: original, to: m)
+                    } else if NSEvent.modifierFlags.contains(.option) {
+                        // ⌥-Klick auf einen Schnittpunkt entfernt ihn
+                        studio.removeCutMarker(near: original, tolerance: 0.0005)
+                    } else {
+                        studio.seek(to: original)
+                    }
+                case .create(_, let additive)?:
+                    if let l = live { studio.mark(l, additive: additive) }
+                case nil:
+                    break
                 }
                 live = nil
+                liveMarker = nil
                 mode = nil
             }
     }
@@ -240,28 +397,34 @@ struct StudioWaveformEditor: View {
     }
 
     private func isDragging(edge: Double) -> Bool {
-        guard case .handle(let fixed)? = mode, live != nil else { return false }
+        guard case .handle(let fixed, _)? = mode, live != nil else { return false }
         return abs(fixed - edge) > 1e-9
     }
 
-    private func dragLabel(_ r: TrimRange) -> String? {
+    private func isDraggingMarker(_ t: Double) -> Bool {
+        guard case .marker? = mode, let liveMarker else { return false }
+        return abs(liveMarker - t) < 1e-9
+    }
+
+    private func dragLabel() -> (text: String, at: Double, danger: Bool)? {
         switch mode {
-        case .handle(let fixed)?:
+        case .handle(let fixed, _)?:
+            guard let r = live else { return nil }
             let moving = abs(r.start - fixed) < 1e-9 ? r.end : r.start
-            return StudioTime.format(moving)
+            return (StudioTime.format(moving), moving, false)
+        case .removedEdge(_, let fixed, _)?:
+            guard let r = live else { return nil }
+            let moving = abs(r.start - fixed) < 1e-9 ? r.end : r.start
+            return ("\(StudioTime.format(moving)) · −\(StudioTime.format(r.length))", moving, true)
+        case .marker?:
+            guard let m = liveMarker else { return nil }
+            return ("Schnitt \(StudioTime.format(m))", m, false)
         case .create?:
-            return "\(StudioTime.format(r.start)) – \(StudioTime.format(r.end))"
+            guard let r = live else { return nil }
+            return ("\(StudioTime.format(r.start)) – \(StudioTime.format(r.end)) · \(StudioTime.format(r.length))", r.start, false)
         default:
             return nil
         }
-    }
-
-    private func labelX(_ r: TrimRange, range: ClosedRange<Double>, width: CGFloat) -> CGFloat {
-        if case .handle(let fixed)? = mode {
-            let moving = abs(r.start - fixed) < 1e-9 ? r.end : r.start
-            return x(for: moving, range: range, width: width)
-        }
-        return x(for: r.start, range: range, width: width)
     }
 
     // MARK: Umrechnung
@@ -382,6 +545,8 @@ struct WaveformCanvas: View, Equatable {
     var fadeOut: Double = 0
     let selected: Color
     let muted: Color
+    /// Entfernte Bereiche (2.8): Balken darin sehr blass – deutlich anders als die behaltenen Abschnitte.
+    var removed: [TrimRange] = []
     var barWidth: CGFloat = 2.2
     var step: CGFloat = 3.4
 
@@ -397,11 +562,16 @@ struct WaveformCanvas: View, Equatable {
             let cap = barWidth / 2
             let inside = CGMutablePath()
             let outside = CGMutablePath()
+            let cut = CGMutablePath()
+            // Entfernte Bereiche sind geordnet: ein Zeiger statt Suche je Spalte
+            var ri = 0
             for i in 0..<cols.count {
                 let c = cols[i]
                 let t = range.lowerBound + (Double(i) + 0.5) * span / Double(n)
                 var a = c.min <= c.max ? Double(max(abs(c.min), abs(c.max))) / peak : 0
                 a = min(max(a, 0), 1)
+                while ri < removed.count, removed[ri].end < t { ri += 1 }
+                let isRemoved = ri < removed.count && t >= removed[ri].start && t <= removed[ri].end
                 let sel = t >= selection.start && t <= selection.end
                 if sel {
                     if fadeIn > 0 { a *= min(max((t - selection.start) / fadeIn, 0), 1) }
@@ -410,13 +580,14 @@ struct WaveformCanvas: View, Equatable {
                 // Halbe Höhe ohne die runden Enden (die Linie wird um `cap` länger gezeichnet)
                 let h = max(0.4, CGFloat(pow(a, 0.85)) * maxH - cap)
                 let x = CGFloat(i) * step + step / 2
-                let path = sel ? inside : outside
+                let path = isRemoved ? cut : (sel ? inside : outside)
                 path.move(to: CGPoint(x: x, y: mid - h))
                 path.addLine(to: CGPoint(x: x, y: mid + h))
             }
             let style = StrokeStyle(lineWidth: barWidth, lineCap: .round)
             ctx.stroke(Path(outside), with: .color(muted), style: style)
             ctx.stroke(Path(inside), with: .color(selected), style: style)
+            if !cut.isEmpty { ctx.stroke(Path(cut), with: .color(muted.opacity(0.45)), style: style) }
             // Blendkurven (Hüllkurve über dem Ausschnitt)
             if fadeIn > 0 || fadeOut > 0 {
                 func px(_ t: Double) -> CGFloat { CGFloat((t - range.lowerBound) / max(span, 1e-6)) * size.width }
@@ -486,7 +657,8 @@ private struct WaveformOverview: View {
             let tx1 = CGFloat(vr.upperBound / d) * w
             ZStack(alignment: .topLeading) {
                 WaveformCanvas(waveform: waveform, range: 0...d, selection: studio.shownSelection,
-                               selected: colors.accent.opacity(0.75), muted: colors.textPrimary.opacity(0.22), barWidth: 1.4, step: 2.2)
+                               selected: colors.accent.opacity(0.75), muted: colors.textPrimary.opacity(0.22),
+                               removed: studio.removedRanges, barWidth: 1.4, step: 2.2)
                     .equatable()
                     .frame(width: w, height: geo.size.height)
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -678,7 +850,7 @@ final class WaveformInputMonitor: ObservableObject {
 
     func install() {
         guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify]) { [weak self] event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify, .rightMouseDown]) { [weak self] event in
             guard let self, self.handle(event) else { return event }
             return nil
         }
@@ -693,6 +865,14 @@ final class WaveformInputMonitor: ObservableObject {
         guard let x = hoverX, let studio, studio.duration > 0, width > 1 else { return false }
         let anchor = Double(x / width)
         switch event.type {
+        case .rightMouseDown:
+            guard let view = event.window?.contentView else { return false }
+            let r = studio.visibleRange
+            let span = r.upperBound - r.lowerBound
+            let t = min(max(r.lowerBound + anchor * span, 0), studio.duration)
+            let menu = WaveformContextMenu.make(studio: studio, at: t, pixel: span / Double(width))
+            NSMenu.popUpContextMenu(menu, with: event, for: view)
+            return true
         case .magnify:
             studio.zoomBy(Double(1 + event.magnification), anchor: anchor)
             return true
@@ -713,4 +893,64 @@ final class WaveformInputMonitor: ObservableObject {
             return false
         }
     }
+}
+
+/// Kontextmenü der Wellenform (Rechtsklick): Schnitt setzen/entfernen, Abschnitt markieren, Bereich wiederherstellen,
+/// Markierungen entfernen oder behalten, ab hier vorhören, Rückgängig/Wiederherstellen.
+@MainActor
+enum WaveformContextMenu {
+    static func make(studio: StudioModel, at t: Double, pixel: Double) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func add(_ title: String, enabled: Bool = true, _ action: @escaping () -> Void) {
+            let item = ClosureMenuItem(title: title, action: action)
+            item.isEnabled = enabled
+            menu.addItem(item)
+        }
+        add("Ab hier vorhören") {
+            studio.seek(to: t)
+            if !studio.playback.playing { studio.togglePreview() }
+        }
+        menu.addItem(.separator())
+        let nearMarker = studio.cutMarkers.contains { abs($0 - t) <= pixel * 6 }
+        if nearMarker {
+            add("Schnittpunkt entfernen") { studio.removeCutMarker(near: t, tolerance: pixel * 6) }
+        } else {
+            add("Schnitt hier setzen") { studio.addCutMarker(at: t) }
+        }
+        if let i = studio.removedRanges.firstIndex(where: { t >= $0.start && t <= $0.end }) {
+            add("Diesen Bereich wiederherstellen") { studio.restoreRemoved(at: i) }
+            add("Diesen Bereich markieren") { studio.markPiece(at: t, additive: false) }
+        } else {
+            add("Abschnitt markieren") { studio.markPiece(at: t, additive: false) }
+            add("Abschnitt zur Markierung hinzufügen", enabled: !studio.marks.isEmpty) { studio.markPiece(at: t, additive: true) }
+        }
+        if !studio.marks.isEmpty {
+            menu.addItem(.separator())
+            add(studio.marks.count == 1 ? "Markierten Bereich entfernen" : "Markierte Bereiche entfernen") { studio.removeMarked() }
+            add("Nur Markierung behalten") { studio.keepMarked() }
+            if studio.marksTouchRemoved { add("Entferntes in der Markierung wiederherstellen") { studio.restoreMarked() } }
+            add("Markierung aufheben") { studio.clearMarks() }
+        }
+        menu.addItem(.separator())
+        add("Rückgängig", enabled: studio.canUndoCut) { studio.undoCut() }
+        add("Wiederherstellen", enabled: studio.canRedoCut) { studio.redoCut() }
+        return menu
+    }
+}
+
+/// Menüeintrag mit Closure (das Menü hält den Eintrag, der Eintrag ist sein eigenes Ziel).
+final class ClosureMenuItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(title: String, action handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(run), keyEquivalent: "")
+        target = self
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError("init(coder:) wird nicht verwendet") }
+
+    @objc private func run() { handler() }
 }

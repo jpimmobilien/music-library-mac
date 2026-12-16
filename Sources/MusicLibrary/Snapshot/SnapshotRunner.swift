@@ -351,6 +351,56 @@ enum SnapshotRunner {
                 }
                 s.cutSaveMode = .replaceOriginal
             }, view: sheet(480) { StudioReplaceDialogView(studio: AppModel.shared!.studio, close: {}) }),
+            // 2.8: Mehrfach-Schnitt
+            Scenario(name: "64-schnitt-mehrere", size: wide, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 60.2)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 30.5, end: 42.0), TrimRange(start: 71.2, end: 74.8), TrimRange(start: 110.0, end: 118.6)],
+                                markers: [55.3], marks: [TrimRange(start: 88.0, end: 96.4)])
+                s.host.history = StudioDemo.history()
+            }, view: main),
+            Scenario(name: "64-schnitt-mehrere-standard", size: big, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 60.2)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 30.5, end: 42.0), TrimRange(start: 71.2, end: 74.8), TrimRange(start: 110.0, end: 118.6)],
+                                markers: [55.3])
+            }, view: main),
+            Scenario(name: "64-schnitt-hinzufuegen", size: big, prepare: studio { _, s in
+                StudioDemo.load(s, StudioDemo.youtubeSource(), playhead: 61.8)
+                StudioDemo.cuts(s, removed: [TrimRange(start: 0, end: 12.5), TrimRange(start: 95.0, end: 131.0)],
+                                marks: [TrimRange(start: 160.2, end: 171.9)])
+                withJobs(s)
+            }, view: main),
+            Scenario(name: "64-schnitt-zoom", size: wide, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 69.4)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 71.2, end: 74.8)], markers: [77.9])
+                s.zoom = 8
+                s.visibleStart = 66
+            }, view: main),
+            Scenario(name: "64-schnitt-schmal", size: small, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 60.2)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 30.5, end: 42.0), TrimRange(start: 110.0, end: 118.6)], markers: [55.3])
+            }, view: main),
+            Scenario(name: "64-schnitt-speichern", size: big, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2))
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 30.5, end: 42.0), TrimRange(start: 110.0, end: 118.6)])
+                StudioScrollSeed.pending = .export
+            }, view: main),
+            Scenario(name: "64-schnitt-bestaetigen", size: CGSize(width: 480, height: 440), prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2))
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 30.5, end: 42.0), TrimRange(start: 110.0, end: 118.6)])
+                s.cutSaveMode = .replaceOriginal
+            }, view: sheet(480) { StudioReplaceDialogView(studio: AppModel.shared!.studio, close: {}) }),
             Scenario(name: "62-studio-bearbeiten", size: wide, prepare: studio(.studio) { m, s in
                 editDemo(m, s, configured: true)
                 s.host.history = StudioDemo.history()

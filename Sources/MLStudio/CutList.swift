@@ -319,9 +319,12 @@ public struct CutList: Codable, Hashable, Sendable {
 }
 
 /// Rückgängig/Wiederherstellen für den Schnitt (Zustände vor bzw. nach jeder Änderung).
-public struct CutHistory: Sendable {
-    public private(set) var undoStack: [CutList] = []
-    public private(set) var redoStack: [CutList] = []
+public typealias CutHistory = EditHistory<CutList>
+
+/// Rückgängig/Wiederherstellen über ganze Zustände (vor bzw. nach jeder Änderung), begrenzt auf `limit` Schritte.
+public struct EditHistory<State: Hashable & Sendable>: Sendable {
+    public private(set) var undoStack: [State] = []
+    public private(set) var redoStack: [State] = []
     public let limit: Int
 
     public init(limit: Int = 200) {
@@ -332,7 +335,7 @@ public struct CutHistory: Sendable {
     public var canRedo: Bool { !redoStack.isEmpty }
 
     /// Vor einer Änderung aufrufen: merkt den bisherigen Zustand und verwirft „Wiederherstellen“.
-    public mutating func record(_ previous: CutList) {
+    public mutating func record(_ previous: State) {
         if undoStack.last == previous { redoStack.removeAll(); return }
         undoStack.append(previous)
         if undoStack.count > limit { undoStack.removeFirst(undoStack.count - limit) }
@@ -340,14 +343,14 @@ public struct CutHistory: Sendable {
     }
 
     /// Letzte Änderung zurücknehmen: liefert den vorigen Zustand (nil = nichts zurückzunehmen).
-    public mutating func undo(from current: CutList) -> CutList? {
+    public mutating func undo(from current: State) -> State? {
         guard let previous = undoStack.popLast() else { return nil }
         redoStack.append(current)
         return previous
     }
 
     /// Zurückgenommene Änderung wiederherstellen.
-    public mutating func redo(from current: CutList) -> CutList? {
+    public mutating func redo(from current: State) -> State? {
         guard let next = redoStack.popLast() else { return nil }
         undoStack.append(current)
         if undoStack.count > limit { undoStack.removeFirst(undoStack.count - limit) }

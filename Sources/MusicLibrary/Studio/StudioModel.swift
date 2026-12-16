@@ -139,10 +139,31 @@ final class StudioModel: ObservableObject {
         }
     }
     /// Ein-/Ausblenden in Sekunden (0 = aus; erzwingt Neukodierung).
-    @Published var fadeIn: Double = 0
-    @Published var fadeOut: Double = 0
+    @Published var fadeIn: Double = 0 {
+        didSet { if fadeIn != oldValue { scheduleCutDraftSave() } }
+    }
+    @Published var fadeOut: Double = 0 {
+        didSet { if fadeOut != oldValue { scheduleCutDraftSave() } }
+    }
 
     var isLibraryTrack: Bool { source?.libraryUid != nil }
+
+    // MARK: Schnitt (2.8, siehe StudioCutEditing.swift)
+
+    /// Entfernte Bereiche (Zeiten der Quelle; innerhalb der Datei geordnet, ohne Überlappung).
+    @Published var removedRanges: [TrimRange] = []
+    /// Schnittpunkte ohne Entfernen (teilen einen Abschnitt).
+    @Published var cutMarkers: [Double] = []
+    /// Markierte Bereiche – Auswahl zum Entfernen, Behalten oder Wiederherstellen (nicht Teil des Schnitts).
+    @Published var marks: [TrimRange] = []
+    /// Vorhören: Ergebnis (entfernte Bereiche übersprungen) oder Original.
+    @Published var previewResult = true {
+        didSet { if previewResult != oldValue { syncPreviewCuts() } }
+    }
+    /// Rückgängig/Wiederherstellen für Anfang/Ende, entfernte Bereiche und Schnittpunkte.
+    @Published var cutHistory = EditHistory<StudioCutState>()
+    /// Entwurf: verzögertes Speichern.
+    var cutDraftTask: Task<Void, Never>?
 
     // MARK: Titel bearbeiten (2.3, siehe StudioTrackEdit.swift)
 
@@ -391,7 +412,7 @@ final class StudioModel: ObservableObject {
             targetPath = path
             if let c = index.byPath[path] { pool.append(c) }
         }
-        let length = effectiveTrim?.length ?? source.duration
+        let length = hasCutRemovals ? resultDuration : (effectiveTrim?.length ?? source.duration)
         var seen = Set<Int64>()
         return DuplicateCheck.matches(title: title, artist: metadata.artist, duration: length, targetPath: targetPath, in: pool)
             .filter { $0.uid != source.libraryUid && seen.insert($0.uid).inserted }
@@ -406,7 +427,7 @@ final class StudioModel: ObservableObject {
 
     /// Bearbeiten ohne jede Änderung (Klang, Schnitt, Blenden) – Speichern wäre sinnlos.
     var editHasNoChanges: Bool {
-        mode == .edit && trackEdit.isNeutral && exportWholeFile && fadeIn <= 0 && fadeOut <= 0
+        mode == .edit && trackEdit.isNeutral && exportWholeFile && fadeIn <= 0 && fadeOut <= 0 && !hasCutRemovals
     }
 
     var canExport: Bool {
@@ -625,6 +646,7 @@ final class StudioModel: ObservableObject {
         prepare = info.kind.supportsAudio ? .needed : .notNeeded
         sourceState = .ready
         if info.thumbnail == nil, info.thumbnailURL != nil { loadThumbnail(for: info) }
+        restoreCutDraftIfAvailable()
     }
 
     private func loadThumbnail(for info: SourceInfo) {
@@ -682,6 +704,7 @@ final class StudioModel: ObservableObject {
         }
         sourceState = .ready
         computeWaveform(info.localFile ?? info.url)
+        restoreCutDraftIfAvailable()
         if info.libraryUid != nil && opensInEditMode {
             opensInEditMode = false
             enterEditMode()
@@ -717,7 +740,7 @@ final class StudioModel: ObservableObject {
             let wasWhole = exportWholeFile || selection.end <= 0 || abs(selection.end - (s.duration ?? 0)) < 0.01
             s.duration = d
             source = s
-            if wasWhole { selection = TrimRange(start: 0, end: d) } else { setSelection() }
+            if wasWhole { selection = TrimRange(start: 0, end: d) } else { setSelection(recordUndo: false) }
         } else {
             source = s
         }
@@ -747,6 +770,7 @@ final class StudioModel: ObservableObject {
         customFileName = ""
         fadeIn = 0
         fadeOut = 0
+        resetCutEditing()
         if wasLibrary {
             cutSaveMode = .newFile
             keepOriginalFormat = true
@@ -801,20 +825,25 @@ final class StudioModel: ObservableObject {
 
     // MARK: - Aktionen: Editor
 
-    func setSelection(start: Double? = nil, end: Double? = nil) {
+    func setSelection(start: Double? = nil, end: Double? = nil, recordUndo: Bool = true) {
         let d = duration
         var s = start ?? selection.start
         var e = end ?? selection.end
         s = min(max(0, s), d)
         e = min(max(0, e), d)
         if e < s { swap(&s, &e) }
-        selection = TrimRange(start: s, end: e)
-        exportWholeFile = false
+        let apply = {
+            self.selection = TrimRange(start: s, end: e)
+            self.exportWholeFile = false
+        }
+        if recordUndo { applyCutChange(apply) } else { apply() }
     }
 
     func selectAll() {
-        selection = TrimRange(start: 0, end: duration)
-        exportWholeFile = true
+        applyCutChange {
+            self.selection = TrimRange(start: 0, end: self.duration)
+            self.exportWholeFile = true
+        }
     }
 
     /// Wiedergabe/Pause: Auswahl (oder ganze Datei) ab dem Abspielkopf vorhören.
@@ -834,6 +863,8 @@ final class StudioModel: ObservableObject {
             end = selection.end
             if start < selection.start || start >= selection.end - 0.02 { start = selection.start }
         }
+        // 2.8: Ergebnis vorhören – am Ende des letzten behaltenen Abschnitts wieder von vorn
+        if let cuts = previewCuts, cuts.nextKeptTime(from: start) == nil { start = cuts.keptSegments.first?.start ?? start }
         startPreview(from: start, to: end)
     }
 
@@ -884,6 +915,7 @@ final class StudioModel: ObservableObject {
         previewEnd = end
         playback.playhead = start
         preview.setEdit(previewEditSettings, normalizationGainDb: previewNormalizationGain)
+        preview.setCuts(previewCuts)
         preview.play(from: start, to: end)
         setPlaying(true)
     }
@@ -940,7 +972,10 @@ final class StudioModel: ObservableObject {
         job.fadeIn = max(0, fadeIn)
         job.fadeOut = max(0, fadeOut)
         job.edit = activeTrackEdit
-        job.preferPassthrough = job.edit == nil && isLibraryTrack && keepOriginalFormat && fadeIn <= 0 && fadeOut <= 0 && options.sampleRate == nil
+        let cuts = cutList
+        if cuts.hasRemovals { job.cuts = cuts }
+        // Mehrere Schnitte: auf das Sample genau mit Überblendung – MP3/M4A werden dafür neu kodiert (verlustfreie Formate bleiben verlustfrei)
+        job.preferPassthrough = job.edit == nil && job.cuts == nil && isLibraryTrack && keepOriginalFormat && fadeIn <= 0 && fadeOut <= 0 && options.sampleRate == nil
         host.jobs.append(job)
         if !(isLibraryTrack && keepOriginalFormat) { settings.remember(options) }
         host.scheduleNext()

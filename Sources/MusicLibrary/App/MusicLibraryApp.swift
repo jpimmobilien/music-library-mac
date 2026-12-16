@@ -259,6 +259,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     break
                 }
             }
+            // 2.8: Schnitt-Tasten (B, Entfernen, Esc, ⌘Z/⇧⌘Z, ←/→, Komma/Punkt)
+            if !model.playerOpen, let studio = model.activeStudio, studio.waveform != nil, !studio.needsPreparation,
+               Self.handleCutKey(event, flags: flags, studio: studio) {
+                return nil
+            }
             switch event.keyCode {
             case 49 where flags.isEmpty: // Leertaste
                 model.player.togglePlay()
@@ -284,6 +289,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 break
             }
             return event
+        }
+    }
+}
+
+extension AppDelegate {
+    /// Tasten der Schnitt-Timeline. Buchstaben und Satzzeichen nach dem Zeichen (nicht der Tastenposition), damit
+    /// ⌘Z auch mit deutscher Tastatur passt.
+    @MainActor
+    static func handleCutKey(_ event: NSEvent, flags: NSEvent.ModifierFlags, studio: StudioModel) -> Bool {
+        let char = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        switch event.keyCode {
+        case 51, 117: // Löschen: markierte Bereiche entfernen
+            guard flags.isEmpty, !studio.marks.isEmpty else { return false }
+            studio.removeMarked()
+            return true
+        case 53: // Esc: Markierungen aufheben
+            guard flags.isEmpty, !studio.marks.isEmpty else { return false }
+            studio.clearMarks()
+            return true
+        case 123, 124: // ← / →: Abspielkopf 1 s (⇧ 10 s, ⌥ 10 ms)
+            let sign: Double = event.keyCode == 123 ? -1 : 1
+            switch flags {
+            case []: studio.nudgePlayhead(by: sign)
+            case .shift: studio.nudgePlayhead(by: sign * 10)
+            case .option: studio.nudgePlayhead(by: sign * 0.01)
+            default: return false
+            }
+            return true
+        default:
+            break
+        }
+        switch (char, flags) {
+        case ("b", []):
+            studio.addCutMarkerAtPlayhead()
+            return true
+        case ("z", .command):
+            guard studio.canUndoCut else { return false }
+            studio.undoCut()
+            return true
+        case ("z", [.command, .shift]):
+            guard studio.canRedoCut else { return false }
+            studio.redoCut()
+            return true
+        case (",", []):
+            studio.jumpToPreviousBoundary()
+            return true
+        case (".", []):
+            studio.jumpToNextBoundary()
+            return true
+        default:
+            return false
         }
     }
 }
@@ -459,6 +515,23 @@ struct StudioCommands: Commands {
                     .disabled(active?.source == nil)
                 Button("Auf die Auswahl zoomen") { active?.zoomToSelection() }
                     .disabled(active?.waveform == nil || active?.exportWholeFile != false)
+            }
+            Divider()
+            Group {
+                Button("Schnitt am Abspielkopf setzen (B)") { active?.addCutMarkerAtPlayhead() }
+                    .disabled(active?.waveform == nil)
+                Button("Markierte Bereiche entfernen (⌫)") { active?.removeMarked() }
+                    .disabled(active?.marks.isEmpty ?? true)
+                Button("Nur Markierung behalten") { active?.keepMarked() }
+                    .disabled(active?.marks.isEmpty ?? true)
+                Button("Schnitt rückgängig (⌘Z)") { active?.undoCut() }
+                    .disabled(!(active?.canUndoCut ?? false))
+                Button("Schnitt wiederherstellen (⇧⌘Z)") { active?.redoCut() }
+                    .disabled(!(active?.canRedoCut ?? false))
+                Button("Alle entfernten Bereiche wiederherstellen") { active?.restoreAllRemoved() }
+                    .disabled(active?.removedRanges.isEmpty ?? true)
+                Button("Schnitt zurücksetzen") { active?.resetCuts() }
+                    .disabled(active?.cutIsPristine ?? true)
             }
             Divider()
             Button("Werkzeuge für Internet-Quellen …") {

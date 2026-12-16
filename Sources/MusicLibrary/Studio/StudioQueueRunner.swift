@@ -312,6 +312,10 @@ extension StudioModel {
                                            imported: job.destination.importsIntoLibrary, succeeded: true, backupPath: backupPath,
                                            fromLibrary: job.source.libraryUid != nil)
             addHistory(entry)
+            // 2.8: Schnitt-Entwurf dieser Quelle ist erledigt
+            if job.cuts != nil || job.trim != nil || job.fadeIn > 0 || job.fadeOut > 0 {
+                Self.finishCutDraft(for: job.source, supportDirectory: supportDirectory)
+            }
             if job.destination.replacesOriginal { notifyReplaced(path: finalPath, historyID: entry.id) }
             queueRun.done += 1
             queueRun.last = (job, finalPath)

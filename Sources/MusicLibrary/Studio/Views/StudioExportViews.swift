@@ -486,7 +486,7 @@ struct StudioDestinationCard: View {
                     StudioOptionTile(icon: Icons.newFile, title: "Als neue Datei",
                                      text: studio.mode == .edit
                                         ? "Die bearbeitete Fassung wird neben dem Original gespeichert und in die Bibliothek aufgenommen. Das Original bleibt unverändert."
-                                        : "Der Ausschnitt wird neben dem Original gespeichert und in die Bibliothek aufgenommen. Das Original bleibt unverändert.",
+                                        : "Das Ergebnis wird neben dem Original gespeichert und in die Bibliothek aufgenommen. Das Original bleibt unverändert.",
                                      selected: studio.cutSaveMode == .newFile) { studio.cutSaveMode = .newFile }
                     StudioOptionTile(icon: Icons.swap, title: "Original ersetzen",
                                      text: "Vorher wird eine Sicherung angelegt – im Verlauf lässt sich das rückgängig machen. Favoriten, Playlists und Statistik bleiben am Titel.",
@@ -690,7 +690,10 @@ struct StudioExportBar: View {
         } else {
             parts.append(studio.options.summary(sourceRate: studio.source?.sampleRate))
         }
-        if studio.exportWholeFile {
+        if studio.hasCutRemovals {
+            let n = studio.cutList.removed.count
+            parts.append("Ergebnis \(StudioTime.format(studio.resultDuration, millis: false)) (\(n == 1 ? "1 Bereich" : "\(n) Bereiche") entfernt)")
+        } else if studio.exportWholeFile {
             if let d = StudioText.duration(studio.duration) { parts.append("ganze Datei \(d)") }
         } else {
             parts.append("Ausschnitt \(StudioTime.format(studio.shownSelection.length, millis: false))")
