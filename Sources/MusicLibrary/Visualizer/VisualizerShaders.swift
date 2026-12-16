@@ -316,7 +316,7 @@ fragment float4 vis_neon_pulse(VSOut in [[stage_in]], constant VisUniforms& u [[
 
     // Spektrum als geschlossene Linie (gespiegelt: unten Bass, oben Höhen)
     float s = abs(ang) / 3.14159265;          // 0 rechts … 1 links, oben und unten gleich
-    float v = bandAt(u, 1.0 - s);
+    float v = (bandAt(u, 1.0 - s) * 2.0 + bandAt(u, 1.0 - s - 0.025) + bandAt(u, 1.0 - s + 0.025)) * 0.25;
     float rs = r0 * (1.28 + 0.85 * v);
     float dSpec = abs(r - rs);
     col += c2 * neonLine(dSpec, lw) * (0.35 + 0.65 * v);
@@ -370,7 +370,7 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
     float2 p = (px - res * 0.5) / m;          // Mitte 0, kurze Seite = 1
 
     // Raum: Verlauf, im Dunkeln mit feinen Sternen
-    float3 col = mix(mix(float3(0.93, 0.94, 0.985), float3(0.985, 0.98, 0.995), uv.y),
+    float3 col = mix(mix(float3(0.86, 0.88, 0.96), float3(0.97, 0.965, 0.99), uv.y),
                      mix(float3(0.005, 0.008, 0.03), float3(0.03, 0.03, 0.08), uv.y), dark);
     float2 sc = floor(px / 3.0);
     float star = step(0.9965, hash21(sc)) * (0.5 + 0.5 * sin(u.a.z * 1.3 + hash21(sc + 3.0) * 30.0));
@@ -385,7 +385,7 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
     float rc = length(p);
     float3 coreCol = mix(mix(float3(1.0, 0.62, 0.74), accent(u), 0.5), float3(1.0, 0.92, 0.85), 0.25);
     float halo = exp(-max(rc - coreR, 0.0) / (0.05 + 0.06 * bass));
-    col = addLight(col, coreCol, halo * mix(0.30, 0.55, dark) * (0.5 + 0.7 * bass), dark);
+    col = addLight(col, coreCol * mix(0.92, 1.0, dark), halo * mix(0.42, 0.55, dark) * (0.5 + 0.7 * bass), dark);
 
     // Bahnen (Ellipsen) und Monde; hinten liegende Monde vor dem Kern zeichnen
     float3 front = float3(0.0);
@@ -397,7 +397,7 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
         float2 e = float2(p.x, p.y / tilt);
         float de = abs(length(e) - rk) * tilt;
         float ring = smoothstep(lw * 1.6, 0.0, de) * 0.55 + exp(-de / (lw * 6.0)) * 0.18;
-        col = addLight(col, oc * mix(0.80, 1.0, dark), ring * (0.20 + 0.65 * drive) * mix(1.25, 1.0, dark), dark);
+        col = addLight(col, oc * mix(0.62, 1.0, dark), ring * (0.25 + 0.65 * drive) * mix(1.7, 1.0, dark), dark);
         // Monde: Winkel wandert mit dem Fluss, Größe mit der Lautheit des Bereichs
         for (int j = 0; j < 2; j++) {
             float speed = (0.32 - 0.05 * float(k)) * (j == 0 ? 1.0 : 0.63);
@@ -463,42 +463,50 @@ fragment float4 vis_aurora_flow(VSOut in [[stage_in]], constant VisUniforms& u [
     float aspect = res.x / res.y;
     float x = uv.x * aspect;
 
-    // Himmel: nachts tiefblau mit Sternen, hell ein lichter Morgenhimmel
-    float3 col = mix(mix(float3(0.93, 0.90, 0.95), float3(0.80, 0.88, 0.97), uv.y),
-                     mix(float3(0.01, 0.025, 0.05), float3(0.005, 0.01, 0.03), uv.y), dark);
+    // Himmel: nachts tiefblau mit Sternen; hell ein klarer Morgenhimmel (oben Blau-Violett, am Horizont Pfirsich)
+    float3 col = mix(mix(float3(0.98, 0.88, 0.84), float3(0.62, 0.70, 0.90), smoothstep(0.10, 1.0, uv.y)),
+                     mix(float3(0.02, 0.04, 0.07), float3(0.004, 0.008, 0.03), uv.y), dark);
     float2 sc = floor(px / 2.5);
     col += step(0.9975, hash21(sc)) * smoothstep(0.35, 0.9, uv.y) * 0.5 * dark;
 
-    float3 green = mix(float3(0.10, 0.62, 0.48), float3(0.18, 0.95, 0.62), dark);
-    float3 teal = mix(float3(0.12, 0.55, 0.72), float3(0.15, 0.80, 0.85), dark);
-    float3 violet = mix(float3(0.52, 0.36, 0.86), float3(0.58, 0.38, 1.0), dark);
-    float3 rose = mix(float3(0.92, 0.48, 0.70), mix(float3(0.98, 0.45, 0.72), accent(u), 0.4), dark);
+    float3 green = mix(float3(0.02, 0.52, 0.40), float3(0.18, 0.95, 0.62), dark);
+    float3 teal = mix(float3(0.02, 0.42, 0.66), float3(0.15, 0.80, 0.85), dark);
+    float3 violet = mix(float3(0.40, 0.22, 0.80), float3(0.58, 0.38, 1.0), dark);
+    float3 rose = mix(mix(float3(0.88, 0.32, 0.58), accent(u), 0.35), mix(float3(0.98, 0.45, 0.72), accent(u), 0.4), dark);
 
-    float intensity = 0.35 + 0.95 * level;
+    float intensity = 0.40 + 0.90 * level;
     for (int k = 0; k < 3; k++) {
         float fk = float(k);
         float slow = flow * (0.040 + 0.018 * fk);
         // Verlauf des Vorhangs (Mitte) – organisch geschwungen
-        float yc = 0.58 + 0.10 * fk - 0.06
+        float yc = 0.46 + 0.11 * fk
             + 0.13 * (fbm(float2(x * 0.55 + slow + fk * 4.1, fk * 2.3), 3) - 0.5)
             + 0.05 * sin(x * 1.3 + slow * 2.0 + fk);
         float dy = uv.y - yc;
-        // Nach unten scharfe Kante, nach oben weiches Ausklingen
-        float shape = dy < 0.0 ? exp(-dy * dy / (0.0035 + 0.002 * bass)) : exp(-dy / (0.16 + 0.10 * mid + 0.04 * fk));
-        // Strahlen: senkrechte Struktur, wandert mit den Mitten, flimmert mit den Höhen
+        // Nach unten klare Kante, nach oben weiches Ausklingen
+        float shape = dy < 0.0 ? exp(-dy * dy / (0.0030 + 0.002 * bass)) : exp(-dy / (0.17 + 0.10 * mid + 0.04 * fk));
+        // Strahlen: senkrechte Struktur, wandert mit den Mitten; feine Fäden flimmern mit den Höhen
         float rays = fbm(float2(x * (6.0 + 2.0 * fk) + slow * 3.0 * (1.0 + mid), uv.y * 0.6 + slow * 0.6), 3);
-        rays = 0.45 + 0.75 * smoothstep(0.30, 0.85, rays);
-        rays *= 1.0 + 0.30 * high * (vnoise(float2(x * 40.0, flow * 6.0 + fk)) - 0.5);
-        float glow = shape * rays * intensity * (0.55 - 0.12 * fk);
+        rays = 0.40 + 0.80 * smoothstep(0.30, 0.85, rays);
+        float strands = vnoise(float2(x * 34.0 + fk * 11.0 + slow * 4.0, uv.y * 1.5));
+        rays *= 0.78 + 0.32 * strands + 0.25 * high * (vnoise(float2(x * 40.0, flow * 6.0 + fk)) - 0.5);
+        float glow = shape * rays * intensity * (0.58 - 0.12 * fk);
         // Farbe: unten Grün/Türkis, nach oben Violett, Rosé an den Spitzen
         float hgt = saturate(dy / 0.35);
         float3 cc = mix(mix(green, teal, fk * 0.5), violet, smoothstep(0.0, 0.7, hgt));
         cc = mix(cc, rose, smoothstep(0.6, 1.0, hgt) * 0.6);
-        // Hell: farbiger, weniger leuchtend; dunkel: additiv
-        col = mix(col + cc * glow * 0.9, mix(col, cc, saturate(glow * 0.75)), 1.0 - dark);
+        // Dunkel leuchtend (additiv), hell als satter Farbauftrag
+        col = mix(mix(col, cc, saturate(glow * 1.35)), col + cc * glow * 0.9, dark);
     }
-    // Horizont: weiches Licht unten
-    col += mix(teal, green, 0.5) * exp(-uv.y / 0.12) * (0.05 + 0.10 * level) * mix(0.5, 1.0, dark);
+    // Horizontlicht
+    col = addLight(col, mix(teal, green, 0.5), exp(-max(uv.y - 0.16, 0.0) / 0.10) * (0.05 + 0.10 * level) * mix(0.35, 1.0, dark), dark);
+    // Ferne Hügel als ruhige Silhouette (gibt dem Bild Halt)
+    float hill = 0.10 + 0.07 * fbm(float2(x * 1.1 + 3.0, 1.7), 3) + 0.025 * sin(x * 2.3 + 1.0);
+    float ground = smoothstep(hill + 1.5 / res.y, hill - 1.5 / res.y, uv.y);
+    float3 groundCol = mix(float3(0.42, 0.46, 0.62), float3(0.006, 0.012, 0.025), dark);
+    // Leichter Schimmer des Polarlichts auf dem Boden
+    groundCol += mix(teal, green, 0.5) * (0.04 + 0.05 * level) * dark * smoothstep(hill - 0.08, hill, uv.y);
+    col = mix(col, groundCol, ground);
     return finish(col, px, u, dark);
 }
 """#
