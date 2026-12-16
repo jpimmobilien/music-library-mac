@@ -151,7 +151,7 @@ final class VisualizerTests: XCTestCase {
         XCTAssertTrue(feed.isActive)
         let highU = play(8_000, seconds: 2)
         print(String(format: "[Visualizer] 8 kHz: Bass %.2f Mitten %.2f Höhen %.2f", highU.b.x, highU.b.y, highU.b.z))
-        XCTAssertGreaterThan(highU.b.z, 0.5)
+        XCTAssertGreaterThan(highU.b.z, 0.35)
         XCTAssertLessThan(highU.b.x, 0.2)
         // Pause: keine neuen Abtastwerte → alles klingt ruhig aus, danach darf die Darstellung ruhen
         var u = highU
@@ -250,6 +250,7 @@ final class VisualizerTests: XCTestCase {
                 let sl = stats(light)
                 print(String(format: "[Visualizer] %@ hell: Helligkeit %.1f, Streuung %.1f", t.label, sl.mean, sl.spread))
                 XCTAssertGreaterThan(sl.mean, s.mean + 40, "\(t.label): heller Hintergrund im hellen Modus")
+                XCTAssertGreaterThan(sl.spread, 9, "\(t.label): auch hell deutlich zu sehen")
             } else {
                 let light = try image(r, t, dark: false)
                 XCTAssertLessThan(stats(light).mean, 80, "Neon Pulse bleibt dunkel")

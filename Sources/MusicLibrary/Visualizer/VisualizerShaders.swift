@@ -101,6 +101,13 @@ static float4 finish(float3 col, float2 px, constant VisUniforms& u, float dark)
 
 static float3 accent(constant VisUniforms& u) { return u.tint.rgb; }
 
+/// Licht hinzufügen: im Dunkeln additiv (leuchtet), im Hellen als Farbauftrag – sonst verschwände es im hellen Grund.
+static float3 addLight(float3 col, float3 c, float amount, float dark) {
+    float3 lit = col + c * amount;
+    float3 painted = mix(col, c, saturate(amount));
+    return mix(painted, lit, dark);
+}
+
 // ---------------------------------------------------------------- 1 · Spectrum Glass
 // Frequenzbalken aus Glas: durchscheinende Füllung mit Verlauf, Glanzkante, heller Rand, schwebende Spitzen,
 // Spiegelung auf einer Glasfläche und ein wandernder Lichtschein. Bass hebt den Lichthof, Höhen die Glanzlichter.
@@ -125,7 +132,7 @@ fragment float4 vis_spectrum_glass(VSOut in [[stage_in]], constant VisUniforms& 
                      mix(float3(0.012, 0.012, 0.03), float3(0.06, 0.055, 0.10), uv.y), dark);
     float2 gd = (uv - float2(0.5, 0.30)) * float2(W / H, 1.6);
     float halo = exp(-dot(gd, gd) * 2.6);
-    col += mix(accent(u), float3(0.55, 0.45, 1.0), 0.35) * halo * (0.07 + 0.20 * bass) * mix(0.8, 1.25, dark);
+    col = addLight(col, mix(accent(u), float3(0.55, 0.45, 1.0), 0.35), halo * (0.07 + 0.20 * bass) * mix(0.8, 1.25, dark), dark);
 
     float left = W * 0.06;
     float span = W * 0.88;
@@ -154,11 +161,13 @@ fragment float4 vis_spectrum_glass(VSOut in [[stage_in]], constant VisUniforms& 
         float3 bc = glassColor(float(i) / 47.0, u);
         float t = saturate((py - base) / max(h, 1.0));
         // Glas: oben heller, unten satter; Glanzkante links; heller Rand innen
-        float3 fill = mix(bc * mix(0.80, 0.70, dark), mix(bc, float3(1.0), 0.50), t);
+        float3 fill = mix(bc * mix(0.80, 0.70, dark), mix(bc, float3(1.0), mix(0.22, 0.50, dark)), t);
         float rim = saturate(1.0 - abs(d + 1.1) / 1.1);
         float spec = smoothstep(bw * 0.30, 0.0, abs(px.x - (cx - bw * 0.20))) * (0.30 + 0.35 * high);
-        float a = inside * (mix(0.52, 0.60, dark) + rim * 0.40);
-        float3 c3 = fill + spec + rim * 0.45 + sweep * 0.10;
+        float a = inside * (mix(0.74, 0.60, dark) + rim * mix(0.26, 0.40, dark));
+        float3 c3 = fill + (spec + sweep * 0.10) * mix(0.55, 1.0, dark) + rim * 0.45 * dark;
+        // Hell: feine, etwas dunklere Glaskante statt eines hellen Randes
+        c3 = mix(c3, bc * 0.55, rim * (1.0 - dark) * 0.55);
         acc = acc * (1.0 - a) + c3 * a;
         accA = accA + a * (1.0 - accA);
         glow += exp(-max(d, 0.0) / (bw * 1.3)) * (0.15 + 0.85 * v);
@@ -173,11 +182,11 @@ fragment float4 vis_spectrum_glass(VSOut in [[stage_in]], constant VisUniforms& 
         }
     }
     float3 glowColor = glassColor(saturate((px.x - left) / span), u);
-    col += glowColor * glow * (0.05 + 0.07 * bass) * (mirrored ? 0.5 : 1.0) * mix(0.7, 1.0, dark);
+    col = addLight(col, glowColor, glow * (0.05 + 0.07 * bass) * (mirrored ? 0.5 : 1.0) * mix(0.55, 1.0, dark), dark);
     col = col * (1.0 - accA * fade) + acc * fade;
     // Glasfläche: feine Lichtkante auf der Grundlinie
     float baseLine = smoothstep(1.4, 0.0, abs(px.y - base)) * smoothstep(0.0, W * 0.04, px.x - left * 0.6) * smoothstep(0.0, W * 0.04, W - left * 0.6 - px.x);
-    col += baseLine * mix(0.35, 0.22, dark) * mix(float3(1.0), glowColor, 0.4);
+    col = addLight(col, mix(glowColor, float3(1.0), 0.4 * dark), baseLine * mix(0.45, 0.22, dark), dark);
     return finish(col, px, u, dark);
 }
 
@@ -234,7 +243,7 @@ fragment float4 vis_liquid_waves(VSOut in [[stage_in]], constant VisUniforms& u 
         col = mix(col, body, alpha);
         // Lichtkante an der Oberfläche
         float rim = exp(-abs(d) * res.y / 2.4) * smoothstep(0.0, 0.02, -d + 0.02);
-        col += rim * mix(0.30, 0.42, dark) * (0.45 + 0.55 * mix(high, bass, f)) * mix(float3(1.0), wc, 0.35);
+        col = addLight(col, mix(mix(wc, float3(1.0), 0.35), mix(float3(1.0), wc, 0.35), dark), rim * mix(0.30, 0.42, dark) * (0.45 + 0.55 * mix(high, bass, f)), dark);
         // Unter der Oberfläche: leichtes, wanderndes Lichtspiel (Kaustik)
         float caustic = vnoise(float2(px.x / 46.0 + flow * 0.3 * (1.0 + f), px.y / 30.0 - flow * 0.2));
         col += inside * smoothstep(0.62, 0.95, caustic) * 0.05 * (1.0 - depth) * mix(0.8, 1.2, dark);
@@ -376,7 +385,7 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
     float rc = length(p);
     float3 coreCol = mix(mix(float3(1.0, 0.62, 0.74), accent(u), 0.5), float3(1.0, 0.92, 0.85), 0.25);
     float halo = exp(-max(rc - coreR, 0.0) / (0.05 + 0.06 * bass));
-    col += coreCol * halo * mix(0.30, 0.55, dark) * (0.5 + 0.7 * bass);
+    col = addLight(col, coreCol, halo * mix(0.30, 0.55, dark) * (0.5 + 0.7 * bass), dark);
 
     // Bahnen (Ellipsen) und Monde; hinten liegende Monde vor dem Kern zeichnen
     float3 front = float3(0.0);
@@ -388,7 +397,7 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
         float2 e = float2(p.x, p.y / tilt);
         float de = abs(length(e) - rk) * tilt;
         float ring = smoothstep(lw * 1.6, 0.0, de) * 0.55 + exp(-de / (lw * 6.0)) * 0.18;
-        col += oc * ring * (0.20 + 0.65 * drive) * mix(0.8, 1.0, dark);
+        col = addLight(col, oc * mix(0.80, 1.0, dark), ring * (0.20 + 0.65 * drive) * mix(1.25, 1.0, dark), dark);
         // Monde: Winkel wandert mit dem Fluss, Größe mit der Lautheit des Bereichs
         for (int j = 0; j < 2; j++) {
             float speed = (0.32 - 0.05 * float(k)) * (j == 0 ? 1.0 : 0.63);
@@ -405,7 +414,7 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
             float3 mc = mix(oc * 0.55, mix(oc, float3(1.0), 0.55), shade);
             if (behind > 0.5) {
                 col = mix(col, mc * 0.8, body * 0.75);
-                col += oc * glowM * 0.5;
+                col = addLight(col, oc, glowM * 0.5, dark);
             } else {
                 front = front * (1.0 - body) + mc * body;
                 frontA = frontA + body * (1.0 - frontA);
@@ -434,7 +443,7 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
     float dOut = abs(length(e2) - rOut) * tilt;
     float sx = fract((ang + 3.14159265) / 6.2831853 * 64.0 + flow * 0.8) - 0.5;
     float particle = exp(-length(float2(sx * 0.10, dOut)) / (lw * 1.8));
-    col += float3(0.8, 0.95, 1.0) * particle * step(0.6, tw) * smoothstep(0.08, 0.7, high) * 0.8;
+    col = addLight(col, mix(float3(0.30, 0.55, 0.95), float3(0.8, 0.95, 1.0), dark), particle * step(0.6, tw) * smoothstep(0.08, 0.7, high) * 0.8, dark);
 
     return finish(col, px, u, dark);
 }
@@ -471,13 +480,13 @@ fragment float4 vis_aurora_flow(VSOut in [[stage_in]], constant VisUniforms& u [
         float slow = flow * (0.040 + 0.018 * fk);
         // Verlauf des Vorhangs (Mitte) – organisch geschwungen
         float yc = 0.58 + 0.10 * fk - 0.06
-            + 0.13 * (fbm(float2(x * 0.55 + slow + fk * 4.1, fk * 2.3), 4) - 0.5)
+            + 0.13 * (fbm(float2(x * 0.55 + slow + fk * 4.1, fk * 2.3), 3) - 0.5)
             + 0.05 * sin(x * 1.3 + slow * 2.0 + fk);
         float dy = uv.y - yc;
         // Nach unten scharfe Kante, nach oben weiches Ausklingen
         float shape = dy < 0.0 ? exp(-dy * dy / (0.0035 + 0.002 * bass)) : exp(-dy / (0.16 + 0.10 * mid + 0.04 * fk));
         // Strahlen: senkrechte Struktur, wandert mit den Mitten, flimmert mit den Höhen
-        float rays = fbm(float2(x * (6.0 + 2.0 * fk) + slow * 3.0 * (1.0 + mid), uv.y * 0.6 + slow * 0.6), 4);
+        float rays = fbm(float2(x * (6.0 + 2.0 * fk) + slow * 3.0 * (1.0 + mid), uv.y * 0.6 + slow * 0.6), 3);
         rays = 0.45 + 0.75 * smoothstep(0.30, 0.85, rays);
         rays *= 1.0 + 0.30 * high * (vnoise(float2(x * 40.0, flow * 6.0 + fk)) - 0.5);
         float glow = shape * rays * intensity * (0.55 - 0.12 * fk);

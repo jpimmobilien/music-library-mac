@@ -708,23 +708,38 @@ private struct VisualizerToggleGlyph: View {
     let on: Bool
     let size: CGFloat
 
+    private static let base: [CGFloat] = [0.45, 0.85, 0.6, 0.35]
+
     var body: some View {
         let animate = on && motion && player.isPlaying
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !animate)) { ctx in
-            let t = animate ? ctx.date.timeIntervalSinceReferenceDate : 0
-            HStack(alignment: .center, spacing: size * 0.12) {
-                ForEach(0..<4, id: \.self) { i in
-                    let base: [CGFloat] = [0.45, 0.85, 0.6, 0.35]
-                    let wave = animate ? CGFloat(0.5 + 0.5 * sin(t * (3.1 + Double(i) * 0.9) + Double(i) * 1.3)) : 0.5
-                    let h = on ? base[i] * (0.55 + 0.45 * wave) : base[i]
-                    Capsule()
-                        .fill(on ? colors.accentText : colors.textPrimary)
-                        .frame(width: size * 0.14, height: max(2, size * h))
-                }
-            }
-            .frame(width: size, height: size)
+            bars(time: animate ? ctx.date.timeIntervalSinceReferenceDate : nil)
         }
         .accessibilityHidden(true)
+    }
+}
+
+extension VisualizerToggleGlyph {
+    /// Höhe eines Balkens (0…1); `time` nil = ruhend.
+    static func height(_ i: Int, time: Double?, on: Bool) -> CGFloat {
+        let b = base[i]
+        guard on else { return b }
+        guard let t = time else { return b * 0.775 }
+        let phase: Double = t * (3.1 + Double(i) * 0.9) + Double(i) * 1.3
+        let wave = CGFloat(0.5 + 0.5 * sin(phase))
+        return b * (0.55 + 0.45 * wave)
+    }
+
+    func bars(time: Double?) -> some View {
+        let color: Color = on ? colors.accentText : colors.textPrimary
+        return HStack(alignment: .center, spacing: size * 0.12) {
+            ForEach(0..<4, id: \.self) { i in
+                Capsule()
+                    .fill(color)
+                    .frame(width: size * 0.14, height: max(2, size * Self.height(i, time: time, on: on)))
+            }
+        }
+        .frame(width: size, height: size)
     }
 }
 
