@@ -89,14 +89,12 @@ final class VisualizerFeed {
         clock += dt
         if clock > 3600 { clock -= 3600 }
         var u = current
-        if let demo {
-            for i in 0..<VisualizerAnalyzer.bandCount { bandBuffer[i] = i < demo.bands.count ? demo.bands[i] : 0 }
-            for i in 0..<VisualizerAnalyzer.bandCount { peakBuffer[i] = min(1, bandBuffer[i] + 0.06) }
-            u.b = SIMD4(demo.bass, demo.mid, demo.high, demo.level)
-            pulse = demo.beat
-            flow = demo.time * 0.6
-            u.a.z = Float(demo.time)
+        if demo != nil {
+            // Beispielsignal in Bewegung (Messlauf, Vorschauen ohne Wiedergabe)
+            Self.fillDemo(&u, time: clock)
+            current = u
             isActive = true
+            return u
         } else {
             let fresh = playing && (meter?.spectrum(into: magnitudes) ?? false)
             let binWidth = (meter?.sampleRate ?? 44_100) / Double(LevelMeter.spectrumSize)
