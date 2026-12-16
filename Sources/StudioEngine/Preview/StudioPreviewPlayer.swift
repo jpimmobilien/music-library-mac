@@ -34,6 +34,13 @@ public final class StudioPreviewPlayer: StudioPreviewing {
     /// Klangbearbeitung beim Vorhören („Titel bearbeiten“).
     private var editSettings: TrackEdit?
     private var editGain: Double?
+    /// 2.8: Schnitt (nur mit entfernten Bereichen gesetzt).
+    private var cuts: CutList?
+    /// Schnitt der laufenden bzw. letzten Wiedergabe – solange gesetzt, zählen `startOffset`, `endTime` und `pausedAt`
+    /// in Zeit des Ergebnisses.
+    private var playingCuts: CutList?
+    /// Ende der laufenden Wiedergabe in Zeit der Quelle (für Neustarts an derselben Stelle).
+    private var lastSourceEnd: Double?
 
     public var onFinish: (() -> Void)?
 
@@ -49,9 +56,26 @@ public final class StudioPreviewPlayer: StudioPreviewing {
         guard playing, (wasActive || editActive), old != editSettings || wasActive != editActive else { return }
         // An derselben Stelle mit den neuen Einstellungen weiterspielen
         let p = position
-        let end = endTime
+        let end = lastSourceEnd
         play(from: p, to: end)
     }
+
+    public func setCuts(_ newCuts: CutList?) {
+        let active = (newCuts?.hasRemovals ?? false) ? newCuts : nil
+        guard active != cuts else { return }
+        let p = position
+        cuts = active
+        // Läuft die Wiedergabe, an derselben Stelle der Quelle mit dem neuen Schnitt weiter
+        if playing { play(from: p, to: lastSourceEnd) }
+    }
+
+    /// Zeit der Quelle zu einer Zeit des Datenstroms (Ergebnis bei Schnitt).
+    private func sourceTime(_ streamTime: Double) -> Double {
+        playingCuts.map { $0.sourceTime(forResult: streamTime) } ?? streamTime
+    }
+
+    /// Länge des Datenstroms (Ergebnis bei Schnitt).
+    private var streamDuration: Double { playingCuts?.resultDuration ?? fileDuration }
 
     public init() {}
 
@@ -61,13 +85,16 @@ public final class StudioPreviewPlayer: StudioPreviewing {
 
     public var isPlaying: Bool { playing }
 
-    public var position: Double {
+    public var position: Double { sourceTime(streamPosition) }
+
+    /// Position im Datenstrom (bei Schnitt: im Ergebnis).
+    private var streamPosition: Double {
         if let pausedAt { return pausedAt }
         guard playing, let rate = format?.sampleRate, rate > 0,
               let nodeTime = node.lastRenderTime, nodeTime.isSampleTimeValid,
               let playerTime = node.playerTime(forNodeTime: nodeTime) else { return startOffset }
         let t = startOffset + max(0, Double(playerTime.sampleTime)) / rate * playbackSpeed
-        return min(t, endTime ?? fileDuration)
+        return min(t, endTime ?? streamDuration)
     }
 
     public func load(_ url: URL) throws {
@@ -77,6 +104,7 @@ public final class StudioPreviewPlayer: StudioPreviewing {
         loadedURL = url
         startOffset = 0
         pausedAt = nil
+        playingCuts = nil
         let newFormat: AVAudioFormat
         if let f = try? AVAudioFile(forReading: url) {
             file = f
@@ -122,19 +150,36 @@ public final class StudioPreviewPlayer: StudioPreviewing {
         haltNode()
         generation += 1
         let gen = generation
-        let begin = max(0, min(start, fileDuration > 0 ? fileDuration : start))
-        startOffset = begin
-        endTime = end.map { max(begin, $0) }
+        lastSourceEnd = end
         pausedAt = nil
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }
         playbackSpeed = speedFactor
+        // 2.8: Schnitt – immer über den Datenstrom, Zeiten im Ergebnis
+        if let cuts, let url = loadedURL {
+            playingCuts = cuts
+            let total = cuts.resultDuration
+            let begin = min(max(0, cuts.resultTime(forSource: start)), total)
+            startOffset = begin
+            endTime = end.map { max(begin, min(total, cuts.resultTime(forSource: $0))) }
+            guard begin < (endTime ?? total) - 0.001 else { finish(gen, force: true); return }
+            playing = true
+            node.play()
+            startStreaming(url: url, start: begin, end: endTime, generation: gen, edit: editActive ? editSettings : nil, gain: editGain,
+                           cuts: cuts, sourceStart: start, sourceEnd: end)
+            return
+        }
+        playingCuts = nil
+        let begin = max(0, min(start, fileDuration > 0 ? fileDuration : start))
+        startOffset = begin
+        endTime = end.map { max(begin, $0) }
         if editActive, let url = loadedURL {
             // Bearbeitet vorhören: immer über den Datenstrom und die Bearbeitungskette
             playing = true
             node.play()
-            startStreaming(url: url, start: begin, end: end, generation: gen, edit: editSettings, gain: editGain)
+            startStreaming(url: url, start: begin, end: end, generation: gen, edit: editSettings, gain: editGain,
+                           cuts: nil, sourceStart: begin, sourceEnd: end)
         } else if let file {
             let rate = format.sampleRate
             let first = AVAudioFramePosition((begin * rate).rounded())
@@ -150,22 +195,29 @@ public final class StudioPreviewPlayer: StudioPreviewing {
         } else if let url = streamURL {
             playing = true
             node.play()
-            startStreaming(url: url, start: begin, end: end, generation: gen, edit: nil, gain: nil)
+            startStreaming(url: url, start: begin, end: end, generation: gen, edit: nil, gain: nil,
+                           cuts: nil, sourceStart: begin, sourceEnd: end)
         }
     }
 
     /// Dekodiert im Hintergrund und plant Puffer ein (höchstens ~2 Sekunden im Voraus).
-    private func startStreaming(url: URL, start: Double, end: Double?, generation gen: Int, edit: TrackEdit?, gain: Double?) {
+    /// `start`/`end`: Zeiten im Datenstrom (bei Schnitt im Ergebnis); `sourceStart`/`sourceEnd`: dieselben Stellen in
+    /// Zeit der Quelle (für einen Neustart nach Formatwechsel).
+    private func startStreaming(url: URL, start: Double, end: Double?, generation gen: Int, edit: TrackEdit?, gain: Double?,
+                                cuts: CutList?, sourceStart: Double, sourceEnd: Double?) {
         let node = self.node
         guard let format else { return }
         streamTask = Task.detached(priority: .userInitiated) { [weak self] in
             do {
-                let reader = try await SourceOpener.open(url, downmixToStereo: true)
+                let opened = try await SourceOpener.open(url, downmixToStereo: true)
+                let reader: PCMReader = cuts.map { SegmentedPCMReader(base: opened, cuts: $0) } ?? opened
                 defer { reader.close() }
                 guard Int(reader.sampleRate.rounded()) == Int(format.sampleRate.rounded()), reader.channelCount == Int(format.channelCount) else {
                     // Format weicht ab: Verbindung auf dem Hauptthread anpassen und neu starten
-                    let rate = reader.sampleRate, ch = reader.channelCount, dur = reader.durationSeconds ?? 0
-                    await MainActor.run { [weak self] in self?.reconnect(rate: rate, channels: ch, duration: dur, restartFrom: start, to: end, generation: gen) }
+                    let rate = reader.sampleRate, ch = reader.channelCount, dur = opened.durationSeconds ?? 0
+                    await MainActor.run { [weak self] in
+                        self?.reconnect(rate: rate, channels: ch, duration: dur, restartFrom: sourceStart, to: sourceEnd, generation: gen)
+                    }
                     return
                 }
                 let rate = reader.sampleRate
@@ -235,11 +287,11 @@ public final class StudioPreviewPlayer: StudioPreviewing {
         play(from: start, to: end)
     }
 
-    private func finish(_ gen: Int) {
-        guard gen == generation, playing else { return }
+    private func finish(_ gen: Int, force: Bool = false) {
+        guard gen == generation, playing || force else { return }
         playing = false
         pausedAt = nil
-        startOffset = endTime ?? fileDuration
+        startOffset = endTime ?? streamDuration
         node.stop()
         onFinish?()
     }
@@ -254,7 +306,7 @@ public final class StudioPreviewPlayer: StudioPreviewing {
 
     public func pause() {
         guard playing else { return }
-        let p = position
+        let p = streamPosition
         haltNode()
         playing = false
         pausedAt = p

@@ -23,14 +23,22 @@ public struct ExportRequest: Hashable, Sendable {
     /// Klangbearbeitung („Titel bearbeiten“): Lautstärke, Tempo, Tonhöhe, Stimmung, Equalizer, Auto-Tune,
     /// Verbesserung. nil oder neutral = unverändert. Erzwingt Neukodierung.
     public var edit: TrackEdit?
+    /// Schnitt mit entfernten Bereichen (2.8): Anfang/Ende und behaltene Abschnitte. nil oder ohne entfernte
+    /// Bereiche = nur `trim`. Mit entfernten Bereichen wird `trim` ignoriert; verlustbehaftete Formate werden
+    /// dann neu kodiert (samplegenau, an den Schnittstellen überblendet), verlustfreie bleiben verlustfrei.
+    public var cuts: CutList?
 
     /// Wird der Klang verändert (über Schnitt und Blenden hinaus)?
     public var hasEdit: Bool { edit.map { !$0.isNeutral } ?? false }
 
+    /// Gibt es entfernte Bereiche innerhalb des Ausschnitts?
+    public var hasCuts: Bool { cuts?.hasRemovals ?? false }
+
     public init(input: URL, trim: TrimRange?, options: ExportOptions, metadata: StudioMetadata, output: URL,
                 fadeIn: Double = 0, fadeOut: Double = 0, preferPassthrough: Bool = false, copyTagsFrom: URL? = nil,
-                edit: TrackEdit? = nil) {
+                edit: TrackEdit? = nil, cuts: CutList? = nil) {
         self.edit = edit
+        self.cuts = cuts
         self.input = input
         self.trim = trim
         self.options = options

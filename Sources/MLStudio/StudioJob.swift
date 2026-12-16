@@ -103,6 +103,8 @@ public struct StudioJob: Codable, Hashable, Sendable, Identifiable {
     public var preferPassthrough: Bool = false
     /// Klangbearbeitung („Titel bearbeiten“, 2.3); nil = keine.
     public var edit: TrackEdit?
+    /// Schnitt mit entfernten Bereichen (2.8); nil = nur `trim`. Ältere Verläufe ohne dieses Feld bleiben lesbar.
+    public var cuts: CutList?
     public var phase: JobPhase
     /// 0…1 innerhalb des aktuellen Schritts.
     public var progress: Double
@@ -126,6 +128,12 @@ public struct StudioJob: Codable, Hashable, Sendable, Identifiable {
         self.phase = .waiting
         self.progress = 0
         self.created = created
+    }
+
+    /// Erwartete Länge des Ergebnisses vor Klangbearbeitung (Schnitt bzw. Ausschnitt; nil = ganze Quelle, Länge unbekannt).
+    public var expectedLength: Double? {
+        if let cuts, cuts.hasRemovals { return cuts.resultDuration }
+        return trim?.length
     }
 
     /// Gesamtfortschritt 0…1 (Laden zählt bei Internet-Quellen zur Hälfte).

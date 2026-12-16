@@ -255,7 +255,8 @@ extension StudioModel {
             try? FileManager.default.removeItem(at: output)
             let request = ExportRequest(input: input, trim: job.trim, options: job.options, metadata: job.metadata, output: output,
                                         fadeIn: job.fadeIn, fadeOut: job.fadeOut, preferPassthrough: job.preferPassthrough,
-                                        copyTagsFrom: job.source.libraryUid != nil ? input : nil, edit: job.edit)
+                                        copyTagsFrom: job.source.libraryUid != nil ? input : nil, edit: job.edit,
+                                        cuts: job.cuts)
             let throttle = ThrottleGate(interval: 0.2)
             let result = try await services.exporter.export(request, pause: gate) { value in
                 guard throttle.allow(force: value >= 1) else { return }
@@ -306,8 +307,8 @@ extension StudioModel {
             let entry = StudioHistoryEntry(sourceKind: job.source.kind, source: Self.historyKey(job.source),
                                            title: job.metadata.title.studioTrimmed.isEmpty ? job.source.title : job.metadata.title,
                                            artist: job.metadata.artist, outputPath: finalPath,
-                                           formatSummary: Self.formatSummary(result, options: job.options) + Self.editSummary(job.edit),
-                                           duration: result.duration > 0 ? result.duration : (job.trim?.length ?? job.source.duration),
+                                           formatSummary: Self.formatSummary(result, options: job.options) + Self.cutSummary(job.cuts) + Self.editSummary(job.edit),
+                                           duration: result.duration > 0 ? result.duration : (job.expectedLength ?? job.source.duration),
                                            imported: job.destination.importsIntoLibrary, succeeded: true, backupPath: backupPath,
                                            fromLibrary: job.source.libraryUid != nil)
             addHistory(entry)
@@ -333,7 +334,7 @@ extension StudioModel {
                     addHistory(StudioHistoryEntry(sourceKind: job.source.kind, source: Self.historyKey(job.source),
                                                   title: job.metadata.title.studioTrimmed.isEmpty ? job.source.title : job.metadata.title,
                                                   artist: job.metadata.artist, outputPath: "", formatSummary: job.options.summary(),
-                                                  duration: job.trim?.length ?? job.source.duration,
+                                                  duration: job.expectedLength ?? job.source.duration,
                                                   imported: false, succeeded: false, error: message,
                                                   fromLibrary: job.source.libraryUid != nil))
                 }
@@ -428,6 +429,13 @@ extension StudioModel {
 
     /// Angaben aus der fertigen Datei, z. B. „MP3 · 320 kbit/s · 44,1 kHz“ oder „FLAC · 24 Bit · 48 kHz“.
     /// „ · Tempo 1,1× · Equalizer“ für den Verlauf (leer ohne Bearbeitung).
+    /// 2.8: „· 3 Bereiche entfernt (−1:15)“ für den Verlauf.
+    nonisolated static func cutSummary(_ cuts: CutList?) -> String {
+        guard let c = cuts, c.hasRemovals else { return "" }
+        let n = c.removed.count
+        return " · \(n == 1 ? "1 Bereich" : "\(n) Bereiche") entfernt (−\(StudioTime.format(c.removedDuration, millis: false)))"
+    }
+
     nonisolated static func editSummary(_ edit: TrackEdit?) -> String {
         guard let e = edit, !e.isNeutral else { return "" }
         return " · " + e.summary
@@ -448,7 +456,7 @@ extension StudioModel {
     /// Vor dem Ersetzen: Die neue Datei muss die erwartete Länge haben (sonst bleibt das Original unverändert).
     nonisolated static func checkExportedDuration(_ r: ExportResult, job: StudioJob) throws {
         guard r.duration > 0.05 else { throw StudioError.encodeFailed("Die neue Datei enthält kein Audio – das Original bleibt unverändert.") }
-        if let base = job.trim?.length ?? job.source.duration, base > 0 {
+        if let base = job.expectedLength ?? job.source.duration, base > 0 {
             // Tempoänderung verkürzt bzw. verlängert; „Stille entfernen“ darf kürzen
             let edit = job.edit.flatMap { $0.isNeutral ? nil : $0.normalized() }
             let expected = base / (edit?.speed ?? 1)

@@ -317,6 +317,14 @@ public struct AppSettings: Hashable, Sendable {
     public var playerBackgroundCustom: UInt32 = 0xFF6B4FA0
     /// Hintergrundfarbe auch im Mini-Player andeuten (Tönung).
     public var playerBackgroundTintsMini = true
+
+    // 2.8 – Music Visualizer
+    /// Zuletzt gewähltes Theme des Visualizers.
+    public var visualizerTheme: VisualizerTheme = .spectrumGlass
+    /// Zuletzt gewählte Darstellung (Fenster, erweitert, Vollbild).
+    public var visualizerMode: VisualizerMode = .window
+    /// Visualizer-Fenster immer im Vordergrund.
+    public var visualizerWindowFloats = true
     // v2 – Bibliothek / Ansicht
     /// Gespeicherte Ansichten; Schlüssel = `LibraryViewContext.rawValue` (fehlend → Standard des Bereichs).
     public var viewOptions: [String: LibraryViewOptions] = [:]
@@ -442,6 +450,8 @@ extension AppSettings: Codable {
         case maxVolume, lyricsFontSize, lyricsAutoScroll, lyricsUseLrcFiles, mediaKeysEnabled, coverCacheLimitMB
         case recordHistory, recordPlayCounts
         case playerBackground, playerBackgroundCustom, playerBackgroundTintsMini
+        // 2.8
+        case visualizerTheme, visualizerMode, visualizerWindowFloats
     }
 
     public init(from decoder: Decoder) throws {
@@ -484,6 +494,10 @@ extension AppSettings: Codable {
         if let v = value(PlayerBackgroundStyle.self, .playerBackground) { playerBackground = v }
         if let v = value(UInt32.self, .playerBackgroundCustom) { playerBackgroundCustom = v }
         if let v = value(Bool.self, .playerBackgroundTintsMini) { playerBackgroundTintsMini = v }
+        // 2.8: unbekannte Werte (z. B. aus einer neueren Version) fallen auf den Standard zurück
+        if let v = value(String.self, .visualizerTheme), let t = VisualizerTheme(rawValue: v) { visualizerTheme = t }
+        if let v = value(String.self, .visualizerMode), let m = VisualizerMode(rawValue: v) { visualizerMode = m }
+        if let v = value(Bool.self, .visualizerWindowFloats) { visualizerWindowFloats = v }
         if let v = value(Bool.self, .miniPlayerShowsDesign) { miniPlayerShowsDesign = v }
         if let stored = value([String: LibraryViewOptions.StoredViewOptions].self, .viewOptions) {
             for (key, options) in stored {
@@ -551,6 +565,9 @@ extension AppSettings: Codable {
         try c.encode(playerBackground, forKey: .playerBackground)
         try c.encode(playerBackgroundCustom, forKey: .playerBackgroundCustom)
         try c.encode(playerBackgroundTintsMini, forKey: .playerBackgroundTintsMini)
+        try c.encode(visualizerTheme.rawValue, forKey: .visualizerTheme)
+        try c.encode(visualizerMode.rawValue, forKey: .visualizerMode)
+        try c.encode(visualizerWindowFloats, forKey: .visualizerWindowFloats)
         try c.encode(miniPlayerShowsDesign, forKey: .miniPlayerShowsDesign)
         try c.encode(viewOptions, forKey: .viewOptions)
         try c.encode(watchFolders, forKey: .watchFolders)
