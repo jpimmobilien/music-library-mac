@@ -47,7 +47,7 @@ jobs:
           grep -n "error:" build.log | sed 's|/Users/runner/work/music-library-mac/music-library-mac/||' | sort -u | head -300
           echo "::endgroup::"
           echo "::group::Warnungen (App-Code)"
-          grep -n "warning:" build.log | grep "Sources/" | sed 's|/Users/runner/work/music-library-mac/music-library-mac/||' | sort -u | head -150
+          grep -n "warning:" build.log | grep "Sources/" | sed 's|/Users/runner/work/music-library-mac/music-library-mac/||' | sort -u | head -400
           echo "::endgroup::"
           tail -5 build.log
           exit $STATUS
@@ -68,6 +68,6 @@ jobs:
           set +e
           swift test --skip-build --filter "${TESTS:-V21|DateAdded|AlbumShuffle|AudioEngineTests|TimePitch|LibraryStoreTests|PlayQueue}" > run.log 2>&1
           STATUS=$?
-          grep -E "error|failed|passed|\\[Audio\\]|\\[Pitch\\]" run.log | head -150
+          grep -E "error|failed|passed|\\[Audio\\]|\\[Pitch\\]|\\[Metal\\]|\\[Visualizer\\]|\\[Schnitt\\]" run.log | head -400
           tail -5 run.log
           exit $STATUS
