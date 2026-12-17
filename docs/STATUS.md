@@ -1,5 +1,20 @@
 # Prüfstand – was gebaut und getestet ist (ehrlich)
 
+## Version 2.8.1 (17.12.2026, Build-Lauf 50134567370 (Lauf 48), Commit `0722e7c`) – Visualizer-Fenster, neue Themes, Auswahl zwischen Schnittpunkten
+
+| Stufe | Ergebnis |
+|---|---|
+| Tests | ✅ 776 Tests, 0 Fehler auf macOS 26 Apple Silicon (10 übersprungen wie in 2.8.0) und macOS 15 Intel (13 übersprungen wie in 2.8.0); neu bzw. erneuert: zwei Darstellungen und alle Wechsel ohne Einfluss auf die Wiedergabe, Vollbild aus der Lage des Fensters, Lage/Größe des Fensters (Speichern, Einpassen), Werteblock 480 Byte, Feedback-Darstellung aller fünf Shader (übersetzt, sichtbar, verschieden, reagieren, bewegen sich), synthetischer Song durch die echte Analyse, schnelle Werte/Szenen/Schläge der Analyse, Abfrage nach zwei Schnittpunkten (Ja/Nein, Verschieben ohne Abfrage, Markierung folgt den Schnittpunkten, mehrere Paare, Entfernen und Vorhören/Export, Markierungsränder ziehen, Rückgängig). Der Intel-Testlauf hat jetzt 95 statt 60 Minuten (im ersten Anlauf am Zeitlimit abgebrochen) |
+| Übersetzen | ✅ Xcode 26 (Apple Silicon, Universal-Build) und Xcode 16 (Intel) |
+| Themes | im neuen Workflow „Visualizer“ (synthetischer Song: ruhig, Aufbau, Drop, Breakdown, zweiter Drop) in drei Runden gerendert und angesehen – Einzelbilder, Bewegungsstreifen, hell, klein (360 × 220); danach u. a. Spiegelung im Kristall ohne Treppenmuster, Kern von Orbital Sound kleiner, Linse von Spectrum Glass ohne Übersättigung |
+| Vorschaubilder | neu `91-visualizer-fenster(-gross, -warteschlange, -klein)`, `64-schnitt-abfrage(-ja)`; `90–93-visualizer-*` mit den neuen Themes – angesehen; Bedienelemente des Fensters im hellen Modus danach in den Farben des Fensters (Vollbild- und Schließen-Symbol waren unsichtbar) |
+| DMG | ✅ SHA-256 `b9d40578b697d7510cc10d84935fb755973dc090c22816dc685bc9219f5154e7`, 22,5 MB, Version 2.8.1 (Build 48), `x86_64 arm64`, macOS 13 oder neuer, Signatur vorhanden – geprüft durch Entpacken, `hdiutil verify` und Einhängen in der Abnahme |
+| Starttest | ✅ macOS 15 Apple Silicon (nativ) und Intel-Code über Rosetta |
+| Messlauf Visualizer (großes Fenster, virtuelle Rechner) | macOS 26 Apple Silicon: GPU je Bild 5,4–8,2 ms, Prozess-CPU 26–39 % (ohne Visualizer 21,5 %); macOS 15 Apple Silicon: GPU 3,3–6,9 ms, Prozess-CPU 22–25 %; Einschalten 0,4–0,5 s, Ausschalten 5–11 ms |
+| Abnahme | ✅ (Lauf 50151339425) Apple Silicon und Intel macOS 26: Installation aus der DMG, Aktualisierung 2.8.0 → 2.8.1 → 2.8.0 ohne Befund an den Daten (Titel, Favoriten, Playlist, Bewertungen, Zähler, Wiedergabeposition, Ausschlüsse; 2.8.0 öffnet die Datenbank weiterhin) · 380 Vorschaubilder auf Apple Silicon · Rosetta macOS 26: Installation und Start · Intel macOS 15 (virtuell): Installation ✅, Start scheitert wie bei jeder Version am Metal-Fehler der virtuellen Maschine |
+| Vergleichsmessung 2.8.0 ↔ 2.8.1 | Apple Silicon: Bereich wechseln 402/404 → 500/397 ms, Scrollschritte in Runde 1 gleich, in Runde 2 meist schneller, Suche tippen 6/13 → 30/16 ms je Taste, Leerlauf gleich. Intel: Bereich wechseln 1328/833 → 917/741 ms, Suche tippen 190/71 → 204/27 ms. Alles innerhalb der Streuung der virtuellen Rechner – die Bibliothek ist unverändert |
+| Nicht geprüft | Bedienung von Hand (Ziehen und Größe des Fensters, Mauszeiger an den Kanten, Abfrage im Studio), Flüssigkeit der Themes auf echter Grafik, macOS 13/14 |
+
 ## Version 2.8.0 (17.12.2026, Build-Lauf 49817904373 (Lauf 44), Commit `b337681`) – Mehrfach-Schnitt und Music Visualizer
 
 | Stufe | Ergebnis |
