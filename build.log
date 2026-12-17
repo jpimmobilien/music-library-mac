@@ -1,0 +1,9 @@
+Building for production...
+[0/6] Write sources
+[3/6] Write swift-version-7974D3F7F03D5E95.txt
+[5/7] Compiling MLCore AutoTuneProcessor.swift
+[6/8] Compiling MLVisualizer VisualizerFeed.swift
+[7/9] Compiling VisRender main.swift
+[7/9] Write Objects.LinkFileList
+[8/9] Linking VisRender
+Build of product 'VisRender' complete! (79.48s)
