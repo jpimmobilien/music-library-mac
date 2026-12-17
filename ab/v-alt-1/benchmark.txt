@@ -1,0 +1,72 @@
+Music Library – Messlauf mit 10000 Titeln
+Version 26.7.3 (Build 25G342) · x86_64 · Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 624.5    624.5    624.5
+Alle Listen berechnen (Hintergrund)                         1954.6   1954.6   1954.6
+Suche berechnen (Hintergrund)                               1477.6   1839.4   1839.4
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                1393.7   1393.7   1393.7
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       6.2      7.8      7.8
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                39.6     46.3     46.3
+Bearbeiten 60 s: Equalizer + Begrenzer                      1269.6   1269.6   1269.6
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                         2212.0   2212.0   2212.0
+Bearbeiten 60 s: Auto-Tune                                  2473.9   2473.9   2473.9
+Bearbeiten 60 s: Lautheit messen                             329.7    329.7    329.7
+Bereich wechseln                                            1327.6   3486.9   3486.9
+Titel: Ansicht „Raster“ öffnen                               555.2    555.2    555.2
+Titel · Raster: Scrollschritt                                131.4    309.6   1181.8
+Titel: Ansicht „Kompaktes Raster“ öffnen                    2800.7   2800.7   2800.7
+Titel · Kompaktes Raster: Scrollschritt                      330.8    533.4    655.6
+Titel: Ansicht „Liste“ öffnen                               1895.6   1895.6   1895.6
+Titel · Liste: Scrollschritt                                 111.5    305.5    324.8
+Titel: Ansicht „Detailliste“ öffnen                         1105.4   1105.4   1105.4
+Titel · Detailliste: Scrollschritt                           123.2    227.2    258.5
+Alben: Ansicht „Raster“ öffnen                                 0.8      0.8      0.8
+Alben · Raster: Scrollschritt                                 88.6    227.7    381.3
+Alben: Ansicht „Kompaktes Raster“ öffnen                     975.2    975.2    975.2
+Alben · Kompaktes Raster: Scrollschritt                      241.3    942.0   1441.7
+Alben: Ansicht „Liste“ öffnen                               2426.0   2426.0   2426.0
+Alben · Liste: Scrollschritt                                 191.1    305.9    379.2
+Alben: Ansicht „Detailliste“ öffnen                         1114.0   1114.0   1114.0
+Alben · Detailliste: Scrollschritt                           131.3    285.6    517.6
+Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Titel · Liste · Hinzugefügt: Scrollschritt                   247.2    542.7   1227.7
+Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Titel · Raster · Hinzugefügt: Scrollschritt                  140.4    327.1    394.1
+Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Alben · Raster · Hinzugefügt: Scrollschritt                  203.8    355.3    457.7
+Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Alben · Liste · Hinzugefügt: Scrollschritt                   306.7    396.1    416.1
+Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [p     0.0      0.0      0.0
+Alben · Detailliste · Hinzugefügt: Scrollschritt             170.9    243.0    283.2
+Scrollposition: Album öffnen und zurück – Abweichung [pt]      0.0      0.0      0.0
+Scrollposition: Titel → Album öffnen → zurück – Abweichung     0.0      0.0      0.0
+Scrollposition nach Fenstergröße: Abstand oberster Eintrag     0.0      0.0      0.0
+Suche tippen (je Taste, Hauptthread)                         190.4   1669.0   1669.0
+Suche: Ergebnis sichtbar nach letzter Taste                 3694.7   3694.7   3694.7
+Suche: Ergebnis zeichnen (Hauptthread)                       264.4    264.4    264.4
+Player öffnen/schließen (alle Designs)                       768.5   1893.6   1893.6
+Leerlauf mit Wiedergabe: Verspätung je Bild                   54.2    125.1    134.3
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               24.2     24.2     24.2
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      25.3     25.3     25.3
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           26.2     26.2     26.2
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  27.1     27.1     27.1
+Visualizer einschalten (erweitert)                          1360.0   1360.0   1360.0
+Visualizer Spectrum Glass (erweitert): Hauptthread belegt     35.2     35.2     35.2
+Visualizer Spectrum Glass (erweitert): Prozess-CPU [%]        39.8     39.8     39.8
+Visualizer Spectrum Glass (erweitert): GPU je Bild [ms]        4.8      4.8      4.8
+Visualizer Liquid Waves (erweitert): Hauptthread belegt [%    26.2     26.2     26.2
+Visualizer Liquid Waves (erweitert): Prozess-CPU [%]          30.5     30.5     30.5
+Visualizer Liquid Waves (erweitert): GPU je Bild [ms]          6.1      6.1      6.1
+Visualizer Neon Pulse (erweitert): Hauptthread belegt [%]     21.5     21.5     21.5
+Visualizer Neon Pulse (erweitert): Prozess-CPU [%]            26.0     26.0     26.0
+Visualizer Neon Pulse (erweitert): GPU je Bild [ms]            5.5      5.5      5.5
+Visualizer Orbital Sound (erweitert): Hauptthread belegt [    23.0     23.0     23.0
+Visualizer Orbital Sound (erweitert): Prozess-CPU [%]         27.4     27.4     27.4
+Visualizer Orbital Sound (erweitert): GPU je Bild [ms]         6.2      6.2      6.2
+Visualizer Aurora Flow (erweitert): Hauptthread belegt [%]    20.6     20.6     20.6
+Visualizer Aurora Flow (erweitert): Prozess-CPU [%]           25.0     25.0     25.0
+Visualizer Aurora Flow (erweitert): GPU je Bild [ms]           7.8      7.8      7.8
+Visualizer ausschalten                                        16.2     16.2     16.2
+Nach dem Ausschalten: Prozess-CPU [%]                         23.4     23.4     23.4
