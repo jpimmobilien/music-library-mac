@@ -13,6 +13,8 @@
 //   MLStudio   Audio Studio (2.2): Formate, Optionen, Aufträge, Warteschlange, Dateinamen – reine Logik
 //   StudioEngine  Audio Studio: Lesen, Schneiden, Umrechnen, Kodieren (MP3/WAV/FLAC/AAC/M4A/AIFF), Tags,
 //              Wellenform, Vorhören, Internet-Quellen über yt-dlp – nur unter macOS
+//   MLVisualizer  Music Visualizer: Metal-Renderer, Shader der Themes, Aufbereitung des Spektrums – nur unter macOS
+//   VisRender  Vorschau-Werkzeug des Visualizers (Shader prüfen, Themes außerhalb des Bildschirms zeichnen)
 //   MusicLibrary  die macOS-App (SwiftUI + AppKit + AVFoundation), nur unter macOS
 //
 import PackageDescription
@@ -126,10 +128,34 @@ targets.append(
 targets.append(
     .testTarget(name: "StudioEngineTests", dependencies: ["StudioEngine"], path: "Tests/StudioEngineTests")
 )
+// Music Visualizer (2.8.1): Metal-Renderer, Shader, Aufbereitung – auch für das Vorschau-Werkzeug „VisRender“
+targets.append(
+    .target(
+        name: "MLVisualizer",
+        dependencies: ["MLCore"],
+        path: "Sources/MLVisualizer",
+        linkerSettings: [
+            .linkedFramework("Metal"),
+            .linkedFramework("CoreGraphics"),
+            .linkedFramework("QuartzCore"),
+        ]
+    )
+)
+targets.append(
+    .executableTarget(
+        name: "VisRender",
+        dependencies: ["MLCore", "MLVisualizer"],
+        path: "Sources/VisRender",
+        linkerSettings: [.linkedFramework("ImageIO"), .linkedFramework("UniformTypeIdentifiers")]
+    )
+)
+targets.append(
+    .testTarget(name: "MLVisualizerTests", dependencies: ["MLVisualizer", "MLCore"], path: "Tests/MLVisualizerTests")
+)
 targets.append(
     .executableTarget(
         name: "MusicLibrary",
-        dependencies: ["MLCore", "MLStore", "MLTags", "MLRender", "OggVorbis", "MLStudio", "StudioEngine"],
+        dependencies: ["MLCore", "MLStore", "MLTags", "MLRender", "OggVorbis", "MLStudio", "StudioEngine", "MLVisualizer"],
         path: "Sources/MusicLibrary",
         linkerSettings: [
             .linkedFramework("AppKit"),

@@ -1,0 +1,63 @@
+# Music Visualizer (2.8.1): Shader übersetzen und alle Themes mit einem synthetischen Song außerhalb des
+# Bildschirms zeichnen – Einzelbilder, Bildstreifen, kleine Größe, Kennzahlen, GPU-Zeiten. Baut nur MLCore und
+# MLVisualizer (wenige Minuten). Nur von Hand – Ergebnisse im Zweig „ci-visualizer-<Zweig>-<Rechner>“.
+name: Visualizer
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Rechner (macos-26 = Apple Silicon, macos-26-intel, macos-15-intel)"
+        default: "macos-26-intel"
+      seconds:
+        description: "Länge des Songs in Sekunden"
+        default: "56"
+
+concurrency:
+  group: visualizer-${{ github.ref }}-${{ inputs.runner }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    name: Visualizer (${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version | head -1
+          mkdir -p out
+          { sw_vers; uname -m; xcodebuild -version | head -1; } > out/rechner.txt
+      - name: Bauen
+        run: |
+          set +e
+          swift build -c release --product VisRender > out/build.log 2>&1
+          STATUS=$?
+          grep -n "error:" out/build.log | sed 's|/Users/runner/work/music-library-mac/music-library-mac/||' | sort -u | head -100
+          tail -3 out/build.log
+          exit $STATUS
+      - name: Zeichnen
+        run: |
+          set +e
+          .build/release/VisRender --out out/bilder --seconds "${{ inputs.seconds }}" 2>&1 | tee out/render.log
+          exit ${PIPESTATUS[0]}
+      - name: Ergebnisse in Zweig sichern
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BR="ci-visualizer-${GITHUB_REF_NAME//\//-}-${{ inputs.runner }}"
+          cd out
+          find . -name "*.png" | while read -r f; do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 && rm "$f"; done
+          git init -q -b "$BR"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Visualizer $GITHUB_SHA ${{ inputs.runner }}" || true
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BR"
