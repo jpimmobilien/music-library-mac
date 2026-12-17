@@ -34,7 +34,9 @@ final class ExportJob {
             // Klangbearbeitung („Titel bearbeiten“): immer neu kodieren
             try await encodeEdited(options: options, output: output, edit: edit.normalized())
         } else {
-            if request.preferPassthrough && request.fadeIn <= 0 && request.fadeOut <= 0 {
+            // 2.8: Mit entfernten Bereichen nie ohne Neukodierung – nur so samplegenau und an den Schnittstellen
+            // überblendet (verlustfreie Formate bleiben dabei verlustfrei).
+            if request.preferPassthrough && request.fadeIn <= 0 && request.fadeOut <= 0 && !request.hasCuts {
                 passthrough = try await lossyPassthrough(options: options, output: output)
             }
             if !passthrough {
@@ -49,6 +51,12 @@ final class ExportJob {
         let result = try ResultInspector.inspect(request.output, format: format, tagsWritten: tagsWritten, passthrough: passthrough)
         reporter.report(1, force: true)
         return result
+    }
+
+    /// 2.8: Mit entfernten Bereichen die Quelle in den zusammengesetzten Datenstrom einhüllen.
+    static func applyCuts(_ request: ExportRequest, to reader: PCMReader) -> PCMReader {
+        guard let cuts = request.cuts, cuts.hasRemovals else { return reader }
+        return SegmentedPCMReader(base: reader, cuts: cuts)
     }
 
     // MARK: - Ohne Neukodierung (MP3, M4A)
@@ -85,8 +93,9 @@ final class ExportJob {
     /// Normaler Weg. Rückgabe: true, wenn eine verlustfreie Quelle bitgenau im selben Format neu geschrieben wurde.
     private func encode(options: ExportOptions, output: AtomicOutput) async throws -> Bool {
         let format = options.format
-        let reader = try await SourceOpener.open(request.input, downmixToStereo: true)
+        let reader = Self.applyCuts(request, to: try await SourceOpener.open(request.input, downmixToStereo: true))
         defer { reader.close() }
+        let segmented = reader is SegmentedPCMReader
         try await control.checkpoint()
 
         let srcRate = reader.sampleRate
@@ -98,10 +107,10 @@ final class ExportJob {
             srcFormat.bitsPerSample = bits
         }
 
-        // Ausschnitt in Frames der Quelle
+        // Ausschnitt in Frames der Quelle (mit Schnitt: steckt schon im zusammengesetzten Datenstrom)
         var startFrame: Int64 = 0
         var endFrame: Int64? = reader.lengthFrames
-        if let trim = request.trim {
+        if !segmented, let trim = request.trim {
             let r = trim.resolved(duration: reader.durationSeconds)
             startFrame = Int64((r.start * srcRate).rounded())
             if let e = r.end { endFrame = Int64((e * srcRate).rounded()) }
@@ -138,14 +147,15 @@ final class ExportJob {
         let needsResample = outRate != srcRateInt || abs(srcRate - Double(srcRateInt)) > 0.001
         let fades = FadePlan(totalFrames: inFrames ?? 0, sampleRate: srcRate, fadeIn: request.fadeIn, fadeOut: request.fadeOut)
         let downmixed = reader.sourceChannelCount > 2
-        // Werte verändert (nicht mehr exakt die Ganzzahlen der Quelle)?
+        // Werte verändert (nicht mehr exakt die Ganzzahlen der Quelle)? Überblendungen an Schnittstellen zählen nicht:
+        // außerhalb davon bleiben die Werte exakt (kein Dither, kein Begrenzer – die Überblendung übersteuert nie).
         let modified = needsResample || fades.isActive || downmixed || !srcFormat.isLossless
         let srcBits = srcFormat.isFloat ? 32 : (srcFormat.bitsPerSample ?? 32)
         // TPDF-Dither nur beim Verringern auf 16 Bit
         let dither = depth == .int16 && (modified || srcFormat.isFloat || srcBits > 16)
         // Weiche Begrenzung nur, wenn Werte verändert wurden (bitgenaue Kopien bleiben unberührt)
         let limit = modified || (srcFormat.isFloat && depth != .float32)
-        let exactCopy = sameLossless && !modified && (srcFormat.isFloat ? depth == .float32 : srcBits == depth.bits)
+        let exactCopy = sameLossless && !modified && !segmented && (srcFormat.isFloat ? depth == .float32 : srcBits == depth.bits)
 
         let expectedOut: Int64? = inFrames.map { Int64((Double($0) * Double(outRate) / srcRate).rounded()) }
         let spec = EncoderSpec(sampleRate: outRate, channels: outChannels, depth: depth, dither: dither, totalFramesEstimate: expectedOut)
@@ -230,8 +240,9 @@ final class ExportJob {
     /// Abtastrate → Kodierer. Format, Bittiefe und Abtastrate wie bei einem normalen Export.
     private func encodeEdited(options: ExportOptions, output: AtomicOutput, edit: TrackEdit) async throws {
         let format = options.format
-        let reader = try await SourceOpener.open(request.input, downmixToStereo: true)
+        let reader = Self.applyCuts(request, to: try await SourceOpener.open(request.input, downmixToStereo: true))
         defer { reader.close() }
+        let segmented = reader is SegmentedPCMReader
         try await control.checkpoint()
         let srcRate = reader.sampleRate
         let srcRateInt = Int(srcRate.rounded())
@@ -242,7 +253,7 @@ final class ExportJob {
         }
         var startFrame: Int64 = 0
         var endFrame: Int64? = reader.lengthFrames
-        if let trim = request.trim {
+        if !segmented, let trim = request.trim {
             let r = trim.resolved(duration: reader.durationSeconds)
             startFrame = Int64((r.start * srcRate).rounded())
             if let e = r.end { endFrame = Int64((e * srcRate).rounded()) }

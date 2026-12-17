@@ -34,6 +34,13 @@ Apple-Entwicklerkonto nötig). macOS fragt deshalb beim **ersten** Start nach. D
 xattr -dr com.apple.quarantine "/Applications/Music Library.app"
 ```
 
+**Update auf Version 2.8 (von 2.7 oder älter):** Die neue DMG öffnen, das App-Symbol auf **Programme** ziehen und
+„Ersetzen“ wählen – vorher die laufende App beenden. Bibliothek, Playlists, Favoriten, Zähler, Verlauf, Ausschlüsse
+und Einstellungen bleiben erhalten. 2.8 verändert die Bibliotheksdatenbank **nicht**; neu sind nur drei Einstellungen
+(Visualizer-Theme, -Darstellung, Fenster im Vordergrund) und der Ordner `Audio Studio/Schnitte` für Schnitt-Entwürfe.
+Version 2.7 lässt sich bei Bedarf weiter verwenden. Die Gatekeeper-Rückfrage (siehe oben) kommt bei einer neuen,
+ad-hoc signierten Version noch einmal.
+
 **Update auf Version 2.7 (von 2.6 oder älter):** Die neue DMG öffnen, das App-Symbol auf **Programme** ziehen und
 „Ersetzen“ wählen – vorher die laufende App beenden. Bibliothek, Playlists, Favoriten, Zähler, Verlauf und
 Einstellungen bleiben erhalten. Beim ersten Start ergänzt 2.7 die Bibliotheksdatenbank um zwei Tabellen für die

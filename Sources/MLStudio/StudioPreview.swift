@@ -18,10 +18,15 @@ public protocol StudioPreviewing: AnyObject {
     /// Klangbearbeitung beim Vorhören („Titel bearbeiten“): nil = Original. Läuft gerade eine Wiedergabe, geht sie an
     /// derselben Stelle mit den neuen Einstellungen weiter. `normalizationGainDb`: Verstärkung für „Lautheit angleichen“.
     func setEdit(_ edit: TrackEdit?, normalizationGainDb: Double?)
+    /// 2.8: Schnitt beim Vorhören. Mit entfernten Bereichen spielt die Vorschau das zusammengesetzte Ergebnis
+    /// (nahtlos, an den Schnittstellen überblendet – wie der Export). `play(from:to:)` und `position` bleiben in
+    /// Zeiten der Quelle; entfernte Bereiche werden übersprungen. nil oder ohne entfernte Bereiche = Original.
+    func setCuts(_ cuts: CutList?)
 }
 
 extension StudioPreviewing {
     public func setEdit(_ edit: TrackEdit?, normalizationGainDb: Double?) {}
+    public func setCuts(_ cuts: CutList?) {}
 }
 
 /// Analyse für „Titel bearbeiten“: Stimmung, Tonart, Lautheit, Stille.

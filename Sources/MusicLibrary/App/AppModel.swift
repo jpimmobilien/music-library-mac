@@ -25,6 +25,8 @@ final class AppModel: ObservableObject {
     private(set) var ki: KIMusicModel!
     /// „KI-Hörbücher“ (2.6): Hörbücher und Hörspiele aus einer Beschreibung, lokal.
     private(set) var hoerspiel: HoerspielModel!
+    /// Music Visualizer (2.8): Ein/Aus, Darstellung und Theme.
+    private(set) var visualizer: MusicVisualizer!
     /// Demo-Modus (Vorschaubilder/Snapshots): keine Dateizugriffe, keine Wiedergabe.
     let demo: Bool
 
@@ -126,6 +128,9 @@ final class AppModel: ObservableObject {
         if settings.visualizer != oldValue.visualizer || settings.animationLevel != oldValue.animationLevel {
             player.setVisualizer(settings.visualizer && PlayerMotionPolicy.continuous(settings))
         }
+        if settings.visualizerWindowFloats != oldValue.visualizerWindowFloats {
+            (visualizer?.windows as? VisualizerWindowController)?.updateLevel()
+        }
         if settings.dynamicCoverColors != oldValue.dynamicCoverColors {
             CoverAmbience.shared.update(for: player.current, enabled: settings.dynamicCoverColors)
         }
@@ -151,6 +156,9 @@ final class AppModel: ObservableObject {
         self.ki = KIMusicModel(demo: demo, preview: demo ? nil : StudioPreviewFactory.make())
         self.hoerspiel = HoerspielModel(demo: demo, preview: demo ? nil : StudioPreviewFactory.make())
         self.hoerspiel.ki = self.ki
+        self.visualizer = MusicVisualizer(model: nil)
+        self.visualizer.model = self
+        if !demo { self.visualizer.windows = VisualizerWindowController(model: self) }
         player.model = self
         library.model = self
         metadata.model = self

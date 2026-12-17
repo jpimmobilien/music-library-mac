@@ -521,6 +521,34 @@ enum Benchmark {
         model.playerOpen = false
         await settle(window, seconds: 0.8)
 
+        // 9. Music Visualizer (2.8): erweiterte Darstellung, je Theme – Hauptthread, Prozess-CPU, GPU je Bild
+        //    (Beispielsignal in Bewegung; die virtuellen Rechner haben keine echte Grafikkarte)
+        if VisualizerRenderer.shared != nil {
+            VisualizerFeed.shared.demo = VisualizerFeed.demoSignal()
+            VisualizerRenderer.shared?.prepareSynchronously()
+            let onMs = await measureChange { model.visualizer.turnOn(.expanded) }
+            record("Visualizer einschalten (erweitert)", [onMs])
+            await settle(window, seconds: 1.2)
+            for theme in VisualizerTheme.allCases {
+                model.settings.visualizerTheme = theme
+                await settle(window, seconds: 1.2)
+                let l = await idleLoad(window: window, seconds: 3)
+                record("Visualizer \(theme.label) (erweitert): Hauptthread belegt [%]", [l.main])
+                record("Visualizer \(theme.label) (erweitert): Prozess-CPU [%]", [l.process])
+                if let gpu = VisualizerRenderer.shared?.gpuMillis, gpu > 0 {
+                    record("Visualizer \(theme.label) (erweitert): GPU je Bild [ms]", [gpu])
+                }
+            }
+            let offMs = await measureChange { model.visualizer.turnOff() }
+            record("Visualizer ausschalten", [offMs])
+            await settle(window, seconds: 1.0)
+            let after = await idleLoad(window: window, seconds: 3)
+            record("Nach dem Ausschalten: Prozess-CPU [%]", [after.process])
+            VisualizerFeed.shared.demo = nil
+        } else {
+            notes.append("Visualizer: kein Metal-Gerät – nicht gemessen")
+        }
+
         window.orderOut(nil)
         write(results, notes: notes, to: out)
     }

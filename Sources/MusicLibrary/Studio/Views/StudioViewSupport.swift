@@ -59,6 +59,7 @@ extension StudioModel {
         guard isLibraryTrack, keepOriginalFormat, let f = originalFormat else { return nil }
         if activeTrackEdit != nil { return f.isLossless ? "verlustfrei" : nil }   // Klang verändert: neu kodiert
         if f.isLossless { return "verlustfrei" }
+        if hasCutRemovals { return nil }   // 2.8: mehrere Schnitte – MP3/M4A werden auf das Sample genau neu kodiert
         if (f == .mp3 || f == .m4a), fadeIn == 0, fadeOut == 0 { return "ohne Neukodierung" }
         return nil
     }

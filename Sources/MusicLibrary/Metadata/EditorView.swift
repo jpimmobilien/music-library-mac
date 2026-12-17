@@ -198,6 +198,14 @@ struct EditorView: View {
                     }
                 }
                 Spacer()
+                // 2.8: Schnitt aus der Titelbearbeitung – öffnet den Titel im Studio (Original bleibt unverändert,
+                // bis das Ergebnis bestätigt gespeichert wird)
+                if !session.isMulti, let uid = session.uids.first {
+                    PillButton(title: "Audio schneiden …", icon: Icons.cut, style: .plain) { openCut(uid) }
+                        .help("Den Titel im Studio schneiden – Bereiche entfernen oder behalten. Das Original bleibt unverändert, bis du speicherst.")
+                        .disabled(!(model.tracks([uid]).first?.available ?? false))
+                        .fixedSize()
+                }
                 // Glas-Menü statt `Menu`: dessen Beschriftung mit eigenem Symbol bliebe unter macOS 13 unsichtbar
                 GlassMenuButton(icon: Icons.moreHoriz, help: "Kopieren, Einfügen, Verwerfen", touch: 30, width: 240) { menu in
                     GlassMenuItem(title: "Metadaten kopieren", icon: Icons.copy) {
@@ -253,6 +261,14 @@ struct EditorView: View {
 
     private func close() {
         NSApp.keyWindow?.performClose(nil)
+    }
+
+    /// Titel im Studio zum Schneiden öffnen; ohne offene Änderungen schließt sich die Titelbearbeitung.
+    private func openCut(_ uid: Int64) {
+        model.studio.openLibraryTrack(uid)
+        model.openStudio()
+        if !session.hasChanges { close() }
+        MainWindowRef.window?.makeKeyAndOrderFront(nil)
     }
 }
 

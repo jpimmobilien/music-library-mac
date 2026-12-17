@@ -322,6 +322,7 @@ private struct MiniTools: View {
     var body: some View {
         let panel = model.sidePanel
         HStack(spacing: 2) {
+            VisualizerToggle()
             MiniPitchButton()
             MiniEqButton()
             if inlineVolume {
@@ -835,6 +836,7 @@ private struct MiniExtraLargeLayout: View {
             Spacer(minLength: 12)
             VStack(alignment: .trailing, spacing: 8) {
                 HStack(spacing: 6) {
+                    VisualizerToggle(large: true)
                     MiniPitchButton(labeled: true)
                     MiniEqButton(labeled: true)
                 }
@@ -911,6 +913,7 @@ private struct MiniHugeLayout: View {
                     MiniTransportExpanded(huge: true)
                         .layoutPriority(1)
                     HStack(spacing: 6) {
+                        VisualizerToggle(large: labeled)
                         MiniEqButton(labeled: labeled, large: true)
                         MiniPitchButton(labeled: labeled, large: true)
                     }

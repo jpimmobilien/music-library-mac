@@ -288,6 +288,11 @@ enum StudioDemo {
         s.keepOriginalFormat = true
         s.fadeIn = 0
         s.fadeOut = 0
+        s.removedRanges = []
+        s.cutMarkers = []
+        s.marks = []
+        s.previewResult = true
+        s.cutHistory = EditHistory()
         s.jobs = []
         s.history = StudioHistory()
         s.toolStatus = readyTools
@@ -296,6 +301,16 @@ enum StudioDemo {
         s.trackEdit = TrackEdit()
         s.trackAnalysis = nil
         s.trackAnalysisProgress = nil
+    }
+
+    /// Schnitt-Beispiel (2.8): mehrere entfernte Bereiche, ein Schnittpunkt, eine Markierung; „Rückgängig“ möglich.
+    static func cuts(_ s: StudioModel, removed: [TrimRange], markers: [Double] = [], marks: [TrimRange] = []) {
+        let before = s.cutState
+        s.removedRanges = removed
+        s.cutMarkers = markers
+        s.normalizeCutEdits()
+        s.marks = marks
+        s.cutHistory.record(before)
     }
 
     /// Quelle mit fertiger Wellenform und Auswahl.

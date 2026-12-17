@@ -73,6 +73,7 @@ struct ThemedRoot<Content: View>: View {
             .environmentObject(model)
             .environmentObject(model.player)
             .environmentObject(model.metadata)
+            .environmentObject(model.visualizer)
             .musicTheme(glass: model.settings.glassEffects)
             .environment(\.performanceMode, model.settings.reduceTransparency)
             .environment(\.continuousMotion, model.settings.animationLevel != .off && !SystemMotion.reduce)
@@ -234,6 +235,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     private func installKeyMonitor(model: AppModel) {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Das Visualizer-Fenster hat eigene Tasten (Esc, Pfeile, Leertaste)
+            if event.window?.frameAutosaveName == "MusicVisualizer" { return event }
             // In Textfeldern bleibt alles beim Alten
             if let responder = event.window?.firstResponder, responder is NSText || responder is NSTextView { return event }
             guard event.window?.isKeyWindow == true else { return event }
@@ -258,6 +261,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 default:
                     break
                 }
+            }
+            // 2.8: Schnitt-Tasten (B, Entfernen, Esc, ⌘Z/⇧⌘Z, ←/→, Komma/Punkt)
+            if !model.playerOpen, let studio = model.activeStudio, studio.waveform != nil, !studio.needsPreparation,
+               Self.handleCutKey(event, flags: flags, studio: studio) {
+                return nil
             }
             switch event.keyCode {
             case 49 where flags.isEmpty: // Leertaste
@@ -284,6 +292,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 break
             }
             return event
+        }
+    }
+}
+
+extension AppDelegate {
+    /// Tasten der Schnitt-Timeline. Buchstaben und Satzzeichen nach dem Zeichen (nicht der Tastenposition), damit
+    /// ⌘Z auch mit deutscher Tastatur passt.
+    @MainActor
+    static func handleCutKey(_ event: NSEvent, flags: NSEvent.ModifierFlags, studio: StudioModel) -> Bool {
+        let char = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        switch event.keyCode {
+        case 51, 117: // Löschen: markierte Bereiche entfernen
+            guard flags.isEmpty, !studio.marks.isEmpty else { return false }
+            studio.removeMarked()
+            return true
+        case 53: // Esc: Markierungen aufheben
+            guard flags.isEmpty, !studio.marks.isEmpty else { return false }
+            studio.clearMarks()
+            return true
+        case 123, 124: // ← / →: Abspielkopf 1 s (⇧ 10 s, ⌥ 10 ms)
+            let sign: Double = event.keyCode == 123 ? -1 : 1
+            switch flags {
+            case []: studio.nudgePlayhead(by: sign)
+            case .shift: studio.nudgePlayhead(by: sign * 10)
+            case .option: studio.nudgePlayhead(by: sign * 0.01)
+            default: return false
+            }
+            return true
+        default:
+            break
+        }
+        switch (char, flags) {
+        case ("b", []):
+            studio.addCutMarkerAtPlayhead()
+            return true
+        case ("z", .command):
+            guard studio.canUndoCut else { return false }
+            studio.undoCut()
+            return true
+        case ("z", [.command, .shift]):
+            guard studio.canRedoCut else { return false }
+            studio.redoCut()
+            return true
+        case (",", []):
+            studio.jumpToPreviousBoundary()
+            return true
+        case (".", []):
+            studio.jumpToNextBoundary()
+            return true
+        default:
+            return false
         }
     }
 }
@@ -355,6 +414,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut("m", modifiers: [.command, .option])
             Button("Equalizer") { WindowRouter.shared.openEqualizer() }
                 .keyboardShortcut("e", modifiers: [.command, .option])
+            VisualizerMenu(model: model, visualizer: model.visualizer)
             Divider()
             Button("Zurück") { model.back() }
                 .keyboardShortcut("[", modifiers: .command)
@@ -459,6 +519,23 @@ struct StudioCommands: Commands {
                     .disabled(active?.source == nil)
                 Button("Auf die Auswahl zoomen") { active?.zoomToSelection() }
                     .disabled(active?.waveform == nil || active?.exportWholeFile != false)
+            }
+            Divider()
+            Group {
+                Button("Schnitt am Abspielkopf setzen (B)") { active?.addCutMarkerAtPlayhead() }
+                    .disabled(active?.waveform == nil)
+                Button("Markierte Bereiche entfernen (⌫)") { active?.removeMarked() }
+                    .disabled(active?.marks.isEmpty ?? true)
+                Button("Nur Markierung behalten") { active?.keepMarked() }
+                    .disabled(active?.marks.isEmpty ?? true)
+                Button("Schnitt rückgängig (⌘Z)") { active?.undoCut() }
+                    .disabled(!(active?.canUndoCut ?? false))
+                Button("Schnitt wiederherstellen (⇧⌘Z)") { active?.redoCut() }
+                    .disabled(!(active?.canRedoCut ?? false))
+                Button("Alle entfernten Bereiche wiederherstellen") { active?.restoreAllRemoved() }
+                    .disabled(active?.removedRanges.isEmpty ?? true)
+                Button("Schnitt zurücksetzen") { active?.resetCuts() }
+                    .disabled(active?.cutIsPristine ?? true)
             }
             Divider()
             Button("Werkzeuge für Internet-Quellen …") {

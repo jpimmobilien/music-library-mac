@@ -67,6 +67,7 @@ final class PlayerService: ObservableObject {
     /// die Visualisierung eingeschaltet ist **und** mindestens eine Anzeige sichtbar ist – unabhängig von der
     /// Reihenfolge, in der SwiftUI Ansichten ein- und ausblendet.
     private var visualizerConsumers = 0
+    private var musicVisualizerConsumers = 0
     /// Alben der Ansicht, aus der die Wiedergabe gestartet wurde (für „Zufall nach Alben“; nicht gespeichert).
     private var albumContext: [[Int64]]?
 
@@ -158,9 +159,21 @@ final class PlayerService: ObservableObject {
         updateMeter()
     }
 
+    /// Music Visualizer (2.8): sichtbar – Pegelanalyse unabhängig von der Einstellung „Klangvisualisierung“ der
+    /// Player-Ansichten (paarweise mit `releaseMusicVisualizer()` aufrufen).
+    func retainMusicVisualizer() {
+        musicVisualizerConsumers += 1
+        updateMeter()
+    }
+
+    func releaseMusicVisualizer() {
+        musicVisualizerConsumers = max(0, musicVisualizerConsumers - 1)
+        updateMeter()
+    }
+
     private func updateMeter() {
         guard !demo else { return }
-        let on = visualizerOn && visualizerConsumers > 0
+        let on = (visualizerOn && visualizerConsumers > 0) || musicVisualizerConsumers > 0
         guard engine.levels.enabled != on else { return }
         engine.levels.enabled = on
         if !on { engine.levels.reset() }
