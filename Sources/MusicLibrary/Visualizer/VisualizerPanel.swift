@@ -73,7 +73,7 @@ struct VisualizerPanel: View {
         return ZStack {
             VisualizerCanvas(theme: theme, playing: player.isPlaying, interactive: false)
             if chrome || menuOpen {
-                chromeLayer(small: small)
+                VisualizerPanelChrome(menuOpen: $menuOpen, small: small)
                     .transition(.opacity)
             }
         }
@@ -108,71 +108,6 @@ struct VisualizerPanel: View {
         .accessibilityHint("Ziehen verschiebt das Fenster, Doppelklick öffnet das Vollbild")
         .accessibilityAction(named: "Vollbild") { vis.toggleFullscreen() }
         .accessibilityAction(named: "Ausschalten") { vis.turnOff() }
-    }
-
-    /// Bedienelemente: oben Titel, Theme, Vollbild, Schließen; Griff zum Verschieben; Ecke zum Ziehen der Größe.
-    private func chromeLayer(small: Bool) -> some View {
-        ZStack {
-            // Weicher Schleier oben – die Bedienelemente bleiben auf jedem Theme lesbar
-            VStack(spacing: 0) {
-                LinearGradient(colors: [Color.black.opacity(0.38), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 64)
-                Spacer(minLength: 0)
-            }
-            .allowsHitTesting(false)
-            VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 8) {
-                    if !small, let t = player.current {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(t.displayTitle)
-                                .textStyle(Typo.labelLarge)
-                                .foregroundColor(.white)
-                                .lineLimit(1)
-                            Text(t.artistText ?? "")
-                                .textStyle(Typo.labelSmall)
-                                .foregroundColor(.white.opacity(0.72))
-                                .lineLimit(1)
-                        }
-                        .shadow(color: .black.opacity(0.35), radius: 3)
-                        .allowsHitTesting(false)
-                    }
-                    Spacer(minLength: 6)
-                    HStack(spacing: 2) {
-                        VisualizerThemeButton(menuOpen: $menuOpen, compact: true)
-                        Rectangle().fill(colors.hairline).frame(width: 1, height: 16).padding(.horizontal, 3)
-                        IconTap(icon: Icons.fullscreen, label: "Vollbild (⇧⌥⌘V, Doppelklick)", tint: colors.textPrimary, iconSize: 16, touch: 28) {
-                            vis.setMode(.fullscreen)
-                        }
-                        IconTap(icon: Icons.close, label: "Visualizer ausschalten (⌥⌘V)", tint: colors.textPrimary, iconSize: 15, touch: 28) {
-                            vis.turnOff()
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
-                    .glassSurface(Capsule(), strong: true, elevated: true)
-                }
-                .padding(.horizontal, 10)
-                .padding(.top, 9)
-                Spacer(minLength: 0)
-                HStack {
-                    Spacer()
-                    VisualizerResizeGrip()
-                        .padding(.trailing, 7)
-                        .padding(.bottom, 7)
-                        .allowsHitTesting(false)
-                }
-            }
-            // Griff oben in der Mitte: zeigt, dass sich das Fenster verschieben lässt
-            VStack {
-                Capsule()
-                    .fill(Color.white.opacity(0.55))
-                    .frame(width: 34, height: 4)
-                    .shadow(color: .black.opacity(0.3), radius: 2)
-                    .padding(.top, 4)
-                Spacer()
-            }
-            .allowsHitTesting(false)
-        }
     }
 
     // MARK: Verschieben und Größe
@@ -266,6 +201,79 @@ struct VisualizerPanel: View {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, !menuOpen, dragStart == nil, !Self.alwaysShowChrome else { return }
             chrome = false
+        }
+    }
+}
+
+/// Bedienelemente des Fensters: oben Titel, Theme, Vollbild, Schließen; Griff zum Verschieben; Ecke zum Ziehen der
+/// Größe. Eigene Ansicht, damit die Farben aus der Umgebung des Fensters kommen (immer dunkle Themes: dunkle Farben).
+private struct VisualizerPanelChrome: View {
+    @EnvironmentObject private var player: PlayerService
+    @EnvironmentObject private var vis: MusicVisualizer
+    @Environment(\.musicColors) private var colors
+    @Binding var menuOpen: Bool
+    let small: Bool
+
+    var body: some View {
+        ZStack {
+            // Weicher Schleier oben – die Bedienelemente bleiben auf jedem Theme lesbar
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Color.black.opacity(colors.dark ? 0.38 : 0.10), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 64)
+                Spacer(minLength: 0)
+            }
+            .allowsHitTesting(false)
+            VStack(spacing: 0) {
+                HStack(alignment: .center, spacing: 8) {
+                    if !small, let t = player.current {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(t.displayTitle)
+                                .textStyle(Typo.labelLarge)
+                                .foregroundColor(colors.textPrimary)
+                                .lineLimit(1)
+                            Text(t.artistText ?? "")
+                                .textStyle(Typo.labelSmall)
+                                .foregroundColor(colors.textSecondary)
+                                .lineLimit(1)
+                        }
+                        .shadow(color: colors.dark ? .black.opacity(0.35) : .white.opacity(0.5), radius: 3)
+                        .allowsHitTesting(false)
+                    }
+                    Spacer(minLength: 6)
+                    HStack(spacing: 2) {
+                        VisualizerThemeButton(menuOpen: $menuOpen, compact: true)
+                        Rectangle().fill(colors.hairline).frame(width: 1, height: 16).padding(.horizontal, 3)
+                        IconTap(icon: Icons.fullscreen, label: "Vollbild (⇧⌥⌘V, Doppelklick)", tint: colors.textPrimary, iconSize: 16, touch: 28) {
+                            vis.setMode(.fullscreen)
+                        }
+                        IconTap(icon: Icons.close, label: "Visualizer ausschalten (⌥⌘V)", tint: colors.textPrimary, iconSize: 15, touch: 28) {
+                            vis.turnOff()
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .glassSurface(Capsule(), strong: true, elevated: true)
+                }
+                .padding(.horizontal, 10)
+                .padding(.top, 9)
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer()
+                    VisualizerResizeGrip(color: colors.dark ? .white : .black)
+                        .padding(.trailing, 7)
+                        .padding(.bottom, 7)
+                        .allowsHitTesting(false)
+                }
+            }
+            // Griff oben in der Mitte: zeigt, dass sich das Fenster verschieben lässt
+            VStack {
+                Capsule()
+                    .fill((colors.dark ? Color.white : Color.black).opacity(colors.dark ? 0.55 : 0.30))
+                    .frame(width: 34, height: 4)
+                    .padding(.top, 4)
+                Spacer()
+            }
+            .allowsHitTesting(false)
         }
     }
 }
@@ -364,6 +372,8 @@ private struct HoverCursor: ViewModifier {
 
 /// Dezentes Zeichen unten rechts: hier lässt sich die Größe ziehen.
 private struct VisualizerResizeGrip: View {
+    var color: Color = .white
+
     var body: some View {
         Canvas { ctx, size in
             for i in 0..<2 {
@@ -371,10 +381,9 @@ private struct VisualizerResizeGrip: View {
                 var p = Path()
                 p.move(to: CGPoint(x: size.width - 1, y: o + 1))
                 p.addLine(to: CGPoint(x: o + 1, y: size.height - 1))
-                ctx.stroke(p, with: .color(.white.opacity(0.7)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+                ctx.stroke(p, with: .color(color.opacity(0.6)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
             }
         }
         .frame(width: 11, height: 11)
-        .shadow(color: .black.opacity(0.4), radius: 1.5)
     }
 }

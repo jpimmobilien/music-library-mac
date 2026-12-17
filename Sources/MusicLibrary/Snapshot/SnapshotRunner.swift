@@ -430,6 +430,21 @@ enum SnapshotRunner {
                                 marks: [TrimRange(start: 160.2, end: 171.9)])
                 withJobs(s)
             }, view: main),
+            // 2.8.1: Abfrage nach zwei neuen Schnittpunkten, danach die Auswahl zwischen ihnen
+            Scenario(name: "64-schnitt-abfrage", size: big, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 60.2)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 110.0, end: 118.6)], markers: [48.6, 71.3])
+                s.cutPairPrompt = TrimRange(start: 48.6, end: 71.3)
+            }, view: main),
+            Scenario(name: "64-schnitt-abfrage-ja", size: big, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 60.2)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 110.0, end: 118.6)], markers: [48.6, 71.3],
+                                marks: [TrimRange(start: 48.6, end: 71.3)])
+            }, view: main),
             Scenario(name: "64-schnitt-zoom", size: wide, prepare: studio(.studio) { m, s in
                 if let src = StudioDemo.libraryTrackSource(m) {
                     StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 69.4)
