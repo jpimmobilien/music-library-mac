@@ -1098,6 +1098,89 @@ final class StudioModelTests: XCTestCase {
         XCTAssertEqual(model.playback.playhead, 5, accuracy: 1e-9)
     }
 
+    // MARK: Auswahl zwischen zwei Schnittpunkten (2.8.1)
+
+    func testTwoNewCutMarkersAskToSelectTheRangeBetween() async throws {
+        let model = makeModel()
+        _ = try await openCutTrack(model)
+        // Ein Schnittpunkt allein: keine Abfrage
+        model.addCutMarker(at: 20)
+        XCTAssertNil(model.cutPairPrompt)
+        // Der zweite: Abfrage mit genau dem Bereich dazwischen (Reihenfolge egal)
+        model.addCutMarker(at: 12.345)
+        XCTAssertEqual(model.cutPairPrompt, TrimRange(start: 12.345, end: 20))
+        // Nein: beide Schnittpunkte bleiben, nichts wird markiert
+        model.answerCutPairPrompt(select: false)
+        XCTAssertNil(model.cutPairPrompt)
+        XCTAssertTrue(model.marks.isEmpty)
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 20])
+        // Verschieben fragt nicht
+        model.moveCutMarker(from: 20, to: 22)
+        XCTAssertNil(model.cutPairPrompt)
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22])
+
+        // Neues Paar, Ja: exakt der Bereich dazwischen ist markiert, die Schnittpunkte bleiben eigenständig
+        model.addCutMarker(at: 40)
+        XCTAssertNil(model.cutPairPrompt, "ein neuer Punkt allein fragt nicht")
+        model.addCutMarker(at: 50.5)
+        XCTAssertEqual(model.cutPairPrompt, TrimRange(start: 40, end: 50.5))
+        model.answerCutPairPrompt(select: true)
+        XCTAssertEqual(model.marks, [TrimRange(start: 40, end: 50.5)])
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22, 40, 50.5])
+        // Linken und rechten Schnittpunkt einzeln verschieben: die Auswahl folgt (verkürzen, verlängern)
+        model.moveCutMarker(from: 40, to: 42)
+        XCTAssertEqual(model.marks, [TrimRange(start: 42, end: 50.5)])
+        model.moveCutMarker(from: 50.5, to: 55)
+        XCTAssertEqual(model.marks, [TrimRange(start: 42, end: 55)])
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22, 42, 55], "Schnittpunkte verschmelzen nicht")
+        XCTAssertNil(model.cutPairPrompt)
+
+        // Zweites Paar: die zweite Auswahl kommt hinzu, die erste bleibt
+        model.addCutMarker(at: 80)
+        model.addCutMarker(at: 90)
+        model.answerCutPairPrompt(select: true)
+        XCTAssertEqual(model.marks, [TrimRange(start: 42, end: 55), TrimRange(start: 80, end: 90)])
+        // Entfernen: genau diese Bereiche; Vorhören und Export lesen dieselbe Schnittliste
+        model.removeMarked()
+        XCTAssertEqual(model.removedRanges, [TrimRange(start: 42, end: 55), TrimRange(start: 80, end: 90)])
+        XCTAssertEqual(model.cutList.removed, model.removedRanges)
+        XCTAssertEqual(model.previewCuts?.removed, model.removedRanges)
+        XCTAssertEqual(model.resultDuration, 120 - 13 - 10, accuracy: 1e-9)
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22], "Schnittpunkte an den Rändern gehen in den Bereichen auf")
+
+        // Weiteres Paar: vorhandene Bereiche bleiben unberührt
+        model.addCutMarker(at: 100)
+        model.addCutMarker(at: 110)
+        model.answerCutPairPrompt(select: true)
+        XCTAssertEqual(model.marks, [TrimRange(start: 100, end: 110)])
+        XCTAssertEqual(model.removedRanges.count, 2)
+        // Auswahl aufheben: Schnittpunkte bleiben
+        model.clearMarks()
+        XCTAssertTrue(model.marks.isEmpty)
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22, 100, 110])
+
+        // Manuelle Markierung: Ränder direkt ziehen; auf null gezogen = aufgehoben
+        model.mark(TrimRange(start: 60, end: 70), additive: false)
+        model.setMark(at: 0, to: TrimRange(start: 58, end: 70))
+        XCTAssertEqual(model.marks, [TrimRange(start: 58, end: 70)])
+        model.setMark(at: 0, to: TrimRange(start: 58, end: 58.001))
+        XCTAssertTrue(model.marks.isEmpty)
+
+        // Rückgängig verwirft eine offene Abfrage; ein dritter Punkt beginnt ein neues Paar
+        model.addCutMarker(at: 30)
+        model.addCutMarker(at: 35)
+        XCTAssertEqual(model.cutPairPrompt, TrimRange(start: 30, end: 35))
+        model.undoCut()
+        XCTAssertNil(model.cutPairPrompt)
+        model.addCutMarker(at: 64)
+        model.addCutMarker(at: 66)
+        XCTAssertEqual(model.cutPairPrompt, TrimRange(start: 64, end: 66))
+        model.addCutMarker(at: 68)
+        XCTAssertNil(model.cutPairPrompt, "ein weiterer Punkt während der Abfrage heißt „Nein“")
+        model.addCutMarker(at: 69)
+        XCTAssertEqual(model.cutPairPrompt, TrimRange(start: 68, end: 69))
+    }
+
     func testCutsGoIntoPreviewAndExportWithMetadata() async throws {
         let preview = FakePreview()
         let model = makeModel(preview: preview)

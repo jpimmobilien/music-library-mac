@@ -70,8 +70,8 @@ private struct LibraryLayer: View {
             HStack(spacing: 0) {
                 SectionHost()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    // 2.8: Music Visualizer – erweiterte Darstellung über dem Inhalt des Bereichs
-                    .overlay(VisualizerExpandedHost(miniPlayer: showMini))
+                    // 2.8.1: Music Visualizer – anpassbares Fenster über dem Inhalt des Bereichs
+                    .overlay(VisualizerPanelHost(miniPlayer: showMini))
                 if let panel = model.sidePanel {
                     SidePanelView(panel: panel)
                         .frame(width: 344)
@@ -121,26 +121,6 @@ private struct LibraryLayer: View {
                 .padding(.top, Chrome.contentTop - 6)
                 .frame(maxWidth: .infinity, alignment: .top)
         }
-    }
-}
-
-/// Erweiterte Darstellung des Music Visualizers: große Glasfläche zwischen Navigation und Mini-Player; Navigation,
-/// Seitenleiste (Warteschlange, Liedtext) und Player bleiben bedienbar.
-private struct VisualizerExpandedHost: View {
-    @EnvironmentObject private var visualizer: MusicVisualizer
-    let miniPlayer: Bool
-
-    var body: some View {
-        ZStack {
-            if visualizer.isOn && visualizer.presentedMode == .expanded {
-                VisualizerExpandedPanel()
-                    .padding(.top, Chrome.contentTop - 2)
-                    .padding(.bottom, Chrome.contentBottom(miniPlayer: miniPlayer) - 8)
-                    .padding(.horizontal, 18)
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-            }
-        }
-        .animation(Motion.easeOut(Motion.medium), value: visualizer.isOn && visualizer.presentedMode == .expanded)
     }
 }
 

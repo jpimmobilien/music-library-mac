@@ -157,13 +157,13 @@ final class VisualizerAnalysisTests: XCTestCase {
         var s = AppSettings()
         XCTAssertEqual(s.visualizerTheme, .spectrumGlass)
         XCTAssertEqual(s.visualizerMode, .window)
-        s.visualizerTheme = .auroraFlow
+        s.visualizerTheme = .prismDimension
         s.visualizerMode = .fullscreen
-        s.visualizerWindowFloats = false
+        s.visualizerPanel = VisualizerPanelFrame(width: 640, height: 360, x: 0.25, y: 0.75)
         let back = try JSONDecoder().decode(AppSettings.self, from: s.encoded())
-        XCTAssertEqual(back.visualizerTheme, .auroraFlow)
+        XCTAssertEqual(back.visualizerTheme, .prismDimension)
         XCTAssertEqual(back.visualizerMode, .fullscreen)
-        XCTAssertFalse(back.visualizerWindowFloats)
+        XCTAssertEqual(back.visualizerPanel, VisualizerPanelFrame(width: 640, height: 360, x: 0.25, y: 0.75))
         // Unbekannte oder fehlende Werte: Standard, der Rest bleibt erhalten
         var obj = try JSONSerialization.jsonObject(with: s.encoded()) as! [String: Any]
         obj["visualizerTheme"] = "HOLOGRAM"
@@ -171,13 +171,78 @@ final class VisualizerAnalysisTests: XCTestCase {
         let odd = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: obj))
         XCTAssertEqual(odd.visualizerTheme, .spectrumGlass)
         XCTAssertEqual(odd.visualizerMode, .window)
-        XCTAssertFalse(odd.visualizerWindowFloats)
+        XCTAssertEqual(odd.visualizerPanel.width, 640)
+    }
+
+    /// Einstellungen aus 2.8.0: „Aurora Flow“ wird Prism Dimension, „Erweitert“ wird das Fenster in der App.
+    func testSettingsFromVersion280() throws {
+        var obj = try JSONSerialization.jsonObject(with: AppSettings().encoded()) as! [String: Any]
+        obj["visualizerTheme"] = "AURORA_FLOW"
+        obj["visualizerMode"] = "EXPANDED"
+        obj["visualizerWindowFloats"] = false
+        obj.removeValue(forKey: "visualizerPanel")
+        let old = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: obj))
+        XCTAssertEqual(old.visualizerTheme, .prismDimension)
+        XCTAssertEqual(old.visualizerMode, .window)
+        XCTAssertEqual(old.visualizerPanel, VisualizerPanelFrame())
+    }
+
+    func testPanelFrameFitsAnyArea() {
+        let f = VisualizerPanelFrame(width: 520, height: 320, x: 1, y: 1)
+        let r = f.rect(in: 1200, 700)
+        XCTAssertEqual(r.x, 680, accuracy: 1e-9)
+        XCTAssertEqual(r.y, 380, accuracy: 1e-9)
+        // Kleiner Bereich: Größe begrenzt, bleibt ganz sichtbar
+        let small = f.rect(in: 400, 250)
+        XCTAssertEqual(small.width, 400, accuracy: 1e-9)
+        XCTAssertEqual(small.height, 250, accuracy: 1e-9)
+        XCTAssertEqual(small.x, 0, accuracy: 1e-9)
+        // Zurückrechnen nach dem Verschieben
+        let moved = VisualizerPanelFrame.from(x: 340, y: 190, width: 520, height: 320, in: 1200, 700)
+        XCTAssertEqual(moved.x, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(moved.y, 0.5, accuracy: 1e-9)
+        let r2 = moved.rect(in: 1600, 900)
+        XCTAssertEqual(r2.x, 540, accuracy: 1e-9)
+    }
+
+    func testFastValuesScenesAndBeats() {
+        let a = VisualizerAnalyzer()
+        let fft = SpectrumFFT(size: 4096)
+        var phase = 0.0
+        var t = 0.0
+        var block = [Float](repeating: 0, count: 4096)
+        var sawFastAboveSmooth = false
+        // 44 s bei 30 Bildern/s: ruhig (Flächenklang), ab 12 s Kick im Viertel mit Bass
+        let dt = 1.0 / 30
+        while t < 44 {
+            let drop = t > 12
+            for i in 0..<4096 {
+                let time = t + Double(i - 4096) / 44_100
+                let beatPos = time.truncatingRemainder(dividingBy: 0.5)
+                let kick = drop ? Float(exp(-beatPos * 18) * sin(2 * .pi * 55 * beatPos)) : 0
+                let pad = 0.05 * Float(sin(phase + Double(i) * 2 * .pi * 440 / 44_100))
+                block[i] = kick * 0.8 + pad
+            }
+            phase += 2 * .pi * 440 * dt
+            a.process(magnitudes: fft.magnitudes(block), binWidth: 44_100 / 4096, dt: dt)
+            if a.bassFast > a.bass + 0.05 { sawFastAboveSmooth = true }
+            t += dt
+        }
+        XCTAssertTrue(sawFastAboveSmooth, "schnelle Werte laufen den weichen voraus")
+        XCTAssertGreaterThan(a.beatCount, 40, "Kick im Viertel ergibt Impulse")
+        XCTAssertGreaterThan(a.scene, 0.9, "Drop oder Zeit führt zur nächsten Szene")
+        XCTAssertGreaterThan(a.energySlow, 0.1)
+        a.reset()
+        XCTAssertEqual(a.scene, 0)
+        XCTAssertEqual(a.beatCount, 0)
     }
 
     func testThemesAreDistinct() {
         XCTAssertEqual(VisualizerTheme.allCases.count, 5)
         XCTAssertEqual(Set(VisualizerTheme.allCases.map(\.shaderIndex)), [0, 1, 2, 3, 4])
         XCTAssertEqual(Set(VisualizerTheme.allCases.map(\.label)).count, 5)
-        XCTAssertEqual(VisualizerMode.allCases.map(\.label), ["Fenster", "Erweitert", "Vollbild"])
+        XCTAssertEqual(VisualizerMode.allCases.map(\.label), ["Fenster", "Vollbild"])
+        XCTAssertEqual(VisualizerTheme(stored: "AURORA_FLOW"), .prismDimension)
+        XCTAssertEqual(VisualizerMode(stored: "EXPANDED"), .window)
     }
 }

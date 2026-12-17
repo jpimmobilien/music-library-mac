@@ -53,7 +53,7 @@ jobs:
         run: scripts/notarize.sh keychain
       - name: App bauen (arm64 + x86_64; ad-hoc oder Developer ID)
         env:
-          VERSION: "2.8.0"
+          VERSION: "2.8.1"
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -o pipefail
@@ -208,7 +208,8 @@ jobs:
   intel:
     name: Intel · macOS 15 (Tests)
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    # 2.8.1: mehr Tests (Visualizer-Modul) und ein Modul mehr zu bauen – 60 Minuten reichten knapp nicht mehr
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
       - name: Werkzeuge

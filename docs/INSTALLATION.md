@@ -34,6 +34,13 @@ Apple-Entwicklerkonto nötig). macOS fragt deshalb beim **ersten** Start nach. D
 xattr -dr com.apple.quarantine "/Applications/Music Library.app"
 ```
 
+**Update auf Version 2.8.1 (von 2.8.0 oder älter):** Die neue DMG öffnen, das App-Symbol auf **Programme** ziehen
+und „Ersetzen“ wählen – vorher die laufende App beenden. Bibliothek, Playlists, Favoriten, Zähler, Verlauf,
+Ausschlüsse, Schnitt-Entwürfe und Einstellungen bleiben erhalten; die Bibliotheksdatenbank wird **nicht** verändert.
+Aus den Visualizer-Einstellungen von 2.8.0 wird „Erweitert“ zum Fenster im Hauptfenster und „Aurora Flow“ zu
+„Prism Dimension“; neu gespeichert wird Lage und Größe des Visualizer-Fensters. Die Gatekeeper-Rückfrage (siehe oben)
+kommt bei einer neuen, ad-hoc signierten Version noch einmal. Von 2.7 oder älter gilt zusätzlich der Abschnitt zu 2.8.
+
 **Update auf Version 2.8 (von 2.7 oder älter):** Die neue DMG öffnen, das App-Symbol auf **Programme** ziehen und
 „Ersetzen“ wählen – vorher die laufende App beenden. Bibliothek, Playlists, Favoriten, Zähler, Verlauf, Ausschlüsse
 und Einstellungen bleiben erhalten. 2.8 verändert die Bibliotheksdatenbank **nicht**; neu sind nur drei Einstellungen

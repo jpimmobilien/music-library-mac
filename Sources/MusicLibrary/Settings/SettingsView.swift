@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import MLCore
+import MLVisualizer
 import MLStore
 import MLTags
 
@@ -402,7 +403,7 @@ private struct PlayerDesignSettings: View {
     }
 }
 
-/// Music Visualizer (2.8): Theme mit Vorschauen, Darstellung, Fenster im Vordergrund.
+/// Music Visualizer: Theme mit Vorschauen und Darstellung (Fenster im Hauptfenster oder Vollbild).
 private struct MusicVisualizerSettings: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject var visualizer: MusicVisualizer
@@ -413,20 +414,22 @@ private struct MusicVisualizerSettings: View {
                       text: "Animierte Darstellung der Musik in Echtzeit (Bass, Mitten, Höhen). Ein- und ausschalten auch mit dem Schalter in der Player-Leiste oder ⌥⌘V; die Wiedergabe läuft dabei ungestört weiter.",
                       isOn: Binding(get: { visualizer.isOn }, set: { $0 ? visualizer.turnOn() : visualizer.turnOff() }))
             Hairline()
-            SettingRow(title: "Darstellung", text: "Schwebendes Fenster, großer Bereich im Hauptfenster oder ganzer Bildschirm (Esc beendet das Vollbild).") {
+            SettingRow(title: "Darstellung", text: "Fenster im Hauptfenster – frei verschiebbar und in der Größe änderbar, die Bibliothek bleibt bedienbar – oder ganzer Bildschirm (Esc führt zurück ins Fenster).") {
                 EmptyView()
             }
-            SegmentedControl(options: VisualizerMode.allCases,
-                             selection: Binding(get: { visualizer.isOn ? visualizer.presentedMode : model.settings.visualizerMode },
-                                                set: { m in
-                                                    if visualizer.isOn { visualizer.setMode(m) } else { model.settings.visualizerMode = m }
-                                                }),
-                             label: { $0.label })
-                .frame(maxWidth: 420)
-            Hairline()
-            ToggleRow(title: "Fenster immer im Vordergrund",
-                      text: "Das Visualizer-Fenster bleibt über der Bibliothek sichtbar, auch beim Wechsel der Bereiche.",
-                      isOn: model.binding(\.visualizerWindowFloats))
+            HStack(spacing: 12) {
+                SegmentedControl(options: VisualizerMode.allCases,
+                                 selection: Binding(get: { visualizer.isOn ? visualizer.presentedMode : model.settings.visualizerMode },
+                                                    set: { m in
+                                                        if visualizer.isOn { visualizer.setMode(m) } else { model.settings.visualizerMode = m }
+                                                    }),
+                                 label: { $0.label })
+                    .frame(maxWidth: 280)
+                PillButton(title: "Fenster zurücksetzen", icon: Icons.restore, style: .plain) {
+                    visualizer.savePanel(VisualizerPanelFrame())
+                }
+                .disabled(model.settings.visualizerPanel == VisualizerPanelFrame())
+            }
             Hairline()
             VisualizerThemePicker()
         }

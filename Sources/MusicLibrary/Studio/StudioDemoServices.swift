@@ -291,6 +291,7 @@ enum StudioDemo {
         s.removedRanges = []
         s.cutMarkers = []
         s.marks = []
+        s.forgetCutPair()
         s.previewResult = true
         s.cutHistory = EditHistory()
         s.jobs = []

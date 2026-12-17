@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - Themes und Darstellung (2.8)
+// MARK: - Themes und Darstellung (2.8, überarbeitet in 2.8.1)
 
 /// Die fünf Themes des Music Visualizers.
 public enum VisualizerTheme: String, CaseIterable, Codable, Hashable, Sendable {
@@ -8,7 +8,14 @@ public enum VisualizerTheme: String, CaseIterable, Codable, Hashable, Sendable {
     case liquidWaves = "LIQUID_WAVES"
     case neonPulse = "NEON_PULSE"
     case orbitalSound = "ORBITAL_SOUND"
-    case auroraFlow = "AURORA_FLOW"
+    /// 2.8.1: ersetzt „Aurora Flow“ (gespeichertes „AURORA_FLOW“ wird zu Prism Dimension).
+    case prismDimension = "PRISM_DIMENSION"
+
+    /// Gespeicherten Wert lesen – auch Themes früherer Versionen.
+    public init?(stored: String) {
+        if stored == "AURORA_FLOW" { self = .prismDimension; return }
+        self.init(rawValue: stored)
+    }
 
     public var label: String {
         switch self {
@@ -16,18 +23,18 @@ public enum VisualizerTheme: String, CaseIterable, Codable, Hashable, Sendable {
         case .liquidWaves: return "Liquid Waves"
         case .neonPulse: return "Neon Pulse"
         case .orbitalSound: return "Orbital Sound"
-        case .auroraFlow: return "Aurora Flow"
+        case .prismDimension: return "Prism Dimension"
         }
     }
 
     /// Kurze Beschreibung für die Auswahl.
     public var subtitle: String {
         switch self {
-        case .spectrumGlass: return "Frequenzbalken aus Glas mit Spiegelung"
-        case .liquidWaves: return "Übereinanderliegende, fließende Klangwellen"
-        case .neonPulse: return "Leuchtende Linien, die im Bass pulsieren"
-        case .orbitalSound: return "Ringe und Bahnen in räumlicher Tiefe"
-        case .auroraFlow: return "Ruhige, fließende Lichtschleier"
+        case .spectrumGlass: return "Glasbalken in mehreren Ebenen – Boden, Kreis, Tunnel"
+        case .liquidWaves: return "Ein Meer aus Licht: Wellen, die sich überlagern"
+        case .neonPulse: return "Neon-Geometrie im Raum, die sich auf- und abbaut"
+        case .orbitalSound: return "Ringe, Körper und Bahnen in echter Tiefe"
+        case .prismDimension: return "Kristalle aus Glas, die das Licht brechen"
         }
     }
 
@@ -38,29 +45,72 @@ public enum VisualizerTheme: String, CaseIterable, Codable, Hashable, Sendable {
         case .liquidWaves: return 1
         case .neonPulse: return 2
         case .orbitalSound: return 3
-        case .auroraFlow: return 4
+        case .prismDimension: return 4
         }
     }
 
-    /// Immer dunkel (unabhängig von Hell/Dunkel der App).
-    public var alwaysDark: Bool { self == .neonPulse }
+    /// Immer dunkel (Welten aus Licht – unabhängig von Hell/Dunkel der App).
+    public var alwaysDark: Bool {
+        switch self {
+        case .neonPulse, .orbitalSound, .prismDimension: return true
+        case .spectrumGlass, .liquidWaves: return false
+        }
+    }
 }
 
-/// Wie viel Platz der Visualizer einnimmt.
+/// Wie der Visualizer gezeigt wird (2.8.1: zwei Darstellungen).
 public enum VisualizerMode: String, CaseIterable, Codable, Hashable, Sendable {
-    /// Eigenes, schwebendes Fenster (verschiebbar, Größe änderbar).
+    /// Fenster in der Musikbibliothek: verschiebbar, Größe änderbar, Bibliothek bleibt bedienbar.
     case window = "WINDOW"
-    /// Große Fläche im Hauptfenster; Player bleibt bedienbar.
-    case expanded = "EXPANDED"
     /// Ganzer Bildschirm.
     case fullscreen = "FULLSCREEN"
+
+    /// Gespeicherten Wert lesen – „Erweitert“ aus 2.8.0 wird zum Fenster in der App.
+    public init?(stored: String) {
+        if stored == "EXPANDED" { self = .window; return }
+        self.init(rawValue: stored)
+    }
 
     public var label: String {
         switch self {
         case .window: return "Fenster"
-        case .expanded: return "Erweitert"
         case .fullscreen: return "Vollbild"
         }
+    }
+}
+
+/// Lage und Größe des Visualizer-Fensters in der App (2.8.1): Größe in Punkten, Lage als Anteil des freien
+/// Platzes (0 = links/oben, 1 = rechts/unten) – passt so zu jeder Fenstergröße.
+public struct VisualizerPanelFrame: Codable, Hashable, Sendable {
+    public var width: Double
+    public var height: Double
+    public var x: Double
+    public var y: Double
+
+    public init(width: Double = 520, height: Double = 320, x: Double = 1, y: Double = 1) {
+        self.width = width
+        self.height = height
+        self.x = x
+        self.y = y
+    }
+
+    public static let minWidth = 300.0
+    public static let minHeight = 190.0
+
+    /// Rechteck im Bereich `area` (Breite × Höhe): Größe begrenzt, Lage aus den Anteilen.
+    public func rect(in areaWidth: Double, _ areaHeight: Double) -> (x: Double, y: Double, width: Double, height: Double) {
+        let w = min(max(width, min(Self.minWidth, areaWidth)), areaWidth)
+        let h = min(max(height, min(Self.minHeight, areaHeight)), areaHeight)
+        let fx = min(max(x, 0), 1), fy = min(max(y, 0), 1)
+        return ((areaWidth - w) * fx, (areaHeight - h) * fy, w, h)
+    }
+
+    /// Aus einem Rechteck im Bereich zurückrechnen (nach Verschieben oder Größe ändern).
+    public static func from(x: Double, y: Double, width: Double, height: Double, in areaWidth: Double, _ areaHeight: Double) -> VisualizerPanelFrame {
+        let freeX = areaWidth - width, freeY = areaHeight - height
+        return VisualizerPanelFrame(width: width, height: height,
+                                    x: freeX > 0.5 ? min(max(x / freeX, 0), 1) : 0.5,
+                                    y: freeY > 0.5 ? min(max(y / freeY, 0), 1) : 0.5)
     }
 }
 
@@ -192,6 +242,19 @@ public final class VisualizerAnalyzer {
     public private(set) var high: Float = 0
     public private(set) var level: Float = 0
     public private(set) var beat: Float = 0
+    /// 2.8.1: schnelle Werte (Anstieg ≈ 12 ms, Abfall ≈ 90 ms) für zackige Bewegungen neben den weichen.
+    public private(set) var bassFast: Float = 0
+    public private(set) var midFast: Float = 0
+    public private(set) var highFast: Float = 0
+    /// Langsame Energie (≈ 4 s) – ruhige und dichte Passagen unterscheiden.
+    public private(set) var energySlow: Float = 0
+    /// Szenenverlauf: steigt bei einem deutlichen Energiesprung (Drop) oder nach ≈ 32 s Musik um 1 und gleitet
+    /// dorthin (≈ 3 s). Die Themes wechseln daran ihre Anordnung – die Darstellung verändert sich im Lauf eines Songs.
+    public private(set) var scene: Float = 0
+    /// Anzahl der Bass-Impulse seit dem Start.
+    public private(set) var beatCount: Int = 0
+    /// Sekunden seit dem letzten Bass-Impuls.
+    public var beatAge: Double { sinceBeat }
     /// Bezugspegel der Aussteuerung (dB mit Ausgleich).
     public private(set) var referenceDb: Float = -30
 
@@ -203,6 +266,8 @@ public final class VisualizerAnalyzer {
     private var fluxVar: Float = 4
     private var sinceBeat: Double = 1
     private var beatTarget: Float = 0
+    private var sceneTarget: Float = 0
+    private var sinceScene: Double = 0
 
     public init() {
         smoothed = [Float](repeating: 0, count: Self.bandCount)
@@ -246,6 +311,10 @@ public final class VisualizerAnalyzer {
         fluxVar = 4
         sinceBeat = 1
         beatTarget = 0
+        bassFast = 0; midFast = 0; highFast = 0
+        energySlow = 0
+        scene = 0; sceneTarget = 0; sinceScene = 0
+        beatCount = 0
     }
 
     /// Ein Schritt. `magnitudes`: Amplituden je Bin (wie `SpectrumFFT`), `binWidth` in Hz; nil = keine Wiedergabe
@@ -336,6 +405,9 @@ public final class VisualizerAnalyzer {
         mid = Self.follow(mid, midN > 0 ? 0.5 * midSum / midN + 0.5 * midMax : 0, dt, attack: 0.08, release: 0.35)
         high = Self.follow(high, highN > 0 ? 0.5 * highSum / highN + 0.5 * highMax : 0, dt, attack: 0.04, release: 0.22)
         level = Self.follow(level, all / Float(Self.bandCount), dt, attack: 0.10, release: 0.45)
+        bassFast = Self.follow(bassFast, bassN > 0 ? 0.5 * bassSum / bassN + 0.5 * bassMax : 0, dt, attack: 0.012, release: 0.09)
+        midFast = Self.follow(midFast, midN > 0 ? 0.5 * midSum / midN + 0.5 * midMax : 0, dt, attack: 0.012, release: 0.09)
+        highFast = Self.follow(highFast, highN > 0 ? 0.5 * highSum / highN + 0.5 * highMax : 0, dt, attack: 0.010, release: 0.07)
 
         // Bass-Impuls: deutlicher Anstieg gegenüber dem gleitenden Mittel
         sinceBeat += dt
@@ -347,6 +419,12 @@ public final class VisualizerAnalyzer {
             if flux > threshold && sinceBeat > 0.2 {
                 beatTarget = max(beatTarget, min(1, 0.6 + (flux - threshold) / 8))
                 sinceBeat = 0
+                beatCount += 1
+                // Szenenwechsel bei einem deutlichen Sprung über die langsame Energie (Drop, Refrain)
+                if sinceScene > 10 && energy - energySlow > 0.16 {
+                    sceneTarget += 1
+                    sinceScene = 0
+                }
             }
             let a = Self.coefficient(dt, 2.0)
             fluxMean += (flux - fluxMean) * a
@@ -357,6 +435,17 @@ public final class VisualizerAnalyzer {
         beatTarget *= Float(exp(-dt / 0.18))
         beat = Self.follow(beat, beatTarget, dt, attack: 0.025, release: 0.22)
         if beat < 0.0005 { beat = 0 }
+        energySlow += (energy - energySlow) * Self.coefficient(dt, 4.0)
+        // Ohne Sprung: nach ≈ 32 s Musik die nächste Szene
+        if !silent {
+            sinceScene += dt
+            if sinceScene > 32 {
+                sceneTarget += 1
+                sinceScene = 0
+            }
+        }
+        scene += (sceneTarget - scene) * Self.coefficient(dt, 1.1)
+        if sceneTarget - scene < 0.0005 { scene = sceneTarget }
     }
 
     public func process(magnitudes: [Float]?, binWidth: Double, dt: Double) {

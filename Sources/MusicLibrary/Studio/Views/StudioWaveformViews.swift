@@ -99,8 +99,10 @@ struct StudioWaveformEditor: View {
         case handle(fixed: Double, moving: Double)
         /// Rand eines entfernten Bereichs ziehen.
         case removedEdge(index: Int, fixed: Double, moving: Double)
-        /// Schnittpunkt verschieben.
+        /// Schnittpunkt verschieben (Markierungsränder darauf gehen mit).
         case marker(original: Double)
+        /// Rand einer Markierung ziehen (verlängern, verkürzen).
+        case markEdge(index: Int, fixed: Double, moving: Double)
         /// Neue Markierung ab `anchor` (⌘: zusätzlich zu den vorhandenen).
         case create(anchor: Double, additive: Bool)
         /// Maustaste gedrückt, noch nicht bewegt (Klick = Abspielkopf setzen, Doppelklick = Abschnitt markieren).
@@ -112,6 +114,7 @@ struct StudioWaveformEditor: View {
         case handle(fixed: Double, moving: Double)
         case removedEdge(index: Int, fixed: Double, moving: Double)
         case marker(Double)
+        case markEdge(index: Int, fixed: Double, moving: Double)
     }
 
     var body: some View {
@@ -142,6 +145,19 @@ struct StudioWaveformEditor: View {
                         setResizeCursor(false)
                     }
                 }
+                // 2.8.1: Abfrage nach zwei neuen Schnittpunkten – über der Wellenform, außerhalb ihrer Geste
+                .overlay(alignment: .topLeading) {
+                    if let pair = studio.cutPairPrompt {
+                        let mid = x(for: (pair.start + pair.end) / 2, range: range, width: width)
+                        CutPairPromptView(range: pair,
+                                          onYes: { studio.answerCutPairPrompt(select: true) },
+                                          onNo: { studio.answerCutPairPrompt(select: false) })
+                            .offset(x: min(max(mid - CutPairPromptView.width / 2, 4), max(4, width - CutPairPromptView.width - 4)),
+                                    y: WaveformMetrics.ruler + 10)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+                    }
+                }
+                .animation(Motion.easeOut(Motion.short), value: studio.cutPairPrompt)
                 .onAppear { input.width = width }
                 .onChange(of: width) { input.width = $0 }
             }
@@ -164,7 +180,7 @@ struct StudioWaveformEditor: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Wellenform")
         .accessibilityValue(accessibilityValue)
-        .accessibilityHint("Ziehen markiert einen Bereich, ⌘-Ziehen einen weiteren, Doppelklick markiert einen Abschnitt. Die Entfernen-Taste schneidet Markierungen heraus, B setzt einen Schnitt am Abspielkopf. Klicken setzt den Abspielkopf.")
+        .accessibilityHint("Ziehen markiert einen Bereich, ⌘-Ziehen einen weiteren, Doppelklick markiert einen Abschnitt. B setzt einen Schnitt am Abspielkopf; nach zwei neuen Schnitten fragt das Studio, ob der Bereich dazwischen markiert werden soll. Die Entfernen-Taste schneidet Markierungen heraus. Klicken setzt den Abspielkopf.")
     }
 
     private var accessibilityValue: String {
@@ -190,6 +206,15 @@ struct StudioWaveformEditor: View {
 
     private var shownMarks: [TrimRange] {
         if case .create(_, let additive)? = mode, let live { return (additive ? studio.marks : []) + [live] }
+        if case .markEdge(let i, _, _)? = mode, let live, studio.marks.indices.contains(i) {
+            var m = studio.marks
+            m[i] = live
+            return m
+        }
+        // Schnittpunkt wird gezogen: Markierungsränder auf ihm gehen mit
+        if case .marker(let original)? = mode, let liveMarker {
+            return StudioModel.movingEdges(of: studio.marks, from: original, to: liveMarker)
+        }
         return studio.marks
     }
 
@@ -241,6 +266,20 @@ struct StudioWaveformEditor: View {
                     let a = max(rx0, 0), b = min(rx1, width)
                     RemovedRangeOverlay(width: max(b - a, 1.5), height: h, length: r.length, active: draggedRemovedIndex == i)
                         .offset(x: a)
+                }
+            }
+            // Bereich der offenen Abfrage (gestrichelt)
+            if let pair = studio.cutPairPrompt {
+                let px0 = x(for: pair.start, range: range, width: width)
+                let px1 = x(for: pair.end, range: range, width: width)
+                if px1 >= 0, px0 <= width {
+                    let a = max(px0, 0), b = min(px1, width)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .strokeBorder(colors.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(colors.accent.opacity(0.06)))
+                        .frame(width: max(b - a, 2), height: h)
+                        .offset(x: a)
+                        .allowsHitTesting(false)
                 }
             }
             // Markierungen (zum Entfernen oder Behalten)
@@ -305,6 +344,12 @@ struct StudioWaveformEditor: View {
         for m in studio.cutMarkers {
             consider(.marker(m), abs(p.x - x(for: m, range: range, width: width)), within: 6)
         }
+        // Ränder von Markierungen (liegt ein Schnittpunkt darauf, gewinnt der Schnittpunkt – die Markierung folgt ihm)
+        for (i, m) in studio.marks.enumerated() {
+            for (edge, other) in [(m.start, m.end), (m.end, m.start)] where !studio.cutMarkers.contains(where: { abs($0 - edge) < 0.0005 }) {
+                consider(.markEdge(index: i, fixed: other, moving: edge), abs(p.x - x(for: edge, range: range, width: width)), within: 6)
+            }
+        }
         return best?.hit
     }
 
@@ -327,6 +372,8 @@ struct StudioWaveformEditor: View {
                         mode = .removedEdge(index: i, fixed: fixed, moving: moving)
                     case .marker(let m)?:
                         mode = .marker(original: m)
+                    case .markEdge(let i, let fixed, let moving)?:
+                        mode = .markEdge(index: i, fixed: fixed, moving: moving)
                     case nil:
                         mode = .pending(at: time(at: g.startLocation.x, range: range, width: width), additive: flags.contains(.command))
                     }
@@ -341,6 +388,9 @@ struct StudioWaveformEditor: View {
                 case .marker(let original)?:
                     guard moved || liveMarker != nil else { return }
                     liveMarker = snapped(t, original)
+                case .markEdge(_, let fixed, let moving)?:
+                    guard moved || live != nil else { return }
+                    live = ordered(fixed, snapped(t, moving))
                 case .pending(let a, let additive)?:
                     if abs(g.translation.width) > 3 {
                         let anchor = snapped(a, nil)
@@ -381,6 +431,8 @@ struct StudioWaveformEditor: View {
                     } else {
                         studio.seek(to: original)
                     }
+                case .markEdge(let i, _, _)?:
+                    if let l = live { studio.setMark(at: i, to: l) }
                 case .create(_, let additive)?:
                     if let l = live { studio.mark(l, additive: additive) }
                 case nil:
@@ -423,6 +475,10 @@ struct StudioWaveformEditor: View {
         case .marker?:
             guard let m = liveMarker else { return nil }
             return ("Schnitt \(StudioTime.format(m))", m, false)
+        case .markEdge(_, let fixed, _)?:
+            guard let r = live else { return nil }
+            let moving = abs(r.start - fixed) < 1e-9 ? r.end : r.start
+            return ("\(StudioTime.format(moving)) · \(StudioTime.format(r.length))", moving, false)
         case .create?:
             guard let r = live else { return nil }
             return ("\(StudioTime.format(r.start)) – \(StudioTime.format(r.end)) · \(StudioTime.format(r.length))", r.start, false)
@@ -452,6 +508,46 @@ struct StudioWaveformEditor: View {
         guard on != resizeCursor else { return }
         resizeCursor = on
         if on { NSCursor.resizeLeftRight.set() } else { NSCursor.arrow.set() }
+    }
+}
+
+/// 2.8.1: Abfrage nach zwei neuen Schnittpunkten (Ja = Eingabe, Nein = Esc).
+struct CutPairPromptView: View {
+    @Environment(\.musicColors) private var colors
+    let range: TrimRange
+    let onYes: () -> Void
+    let onNo: () -> Void
+    static let width: CGFloat = 316
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Icon(Icons.cut, size: 16, color: colors.accentText)
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Möchtest du den Bereich zwischen diesen beiden Schnittpunkten auswählen?")
+                        .textStyle(Typo.labelLarge)
+                        .foregroundColor(colors.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("\(StudioTime.format(range.start)) – \(StudioTime.format(range.end)) · \(StudioTime.format(range.length))")
+                        .textStyle(Typo.labelSmall)
+                        .monospacedDigit()
+                        .foregroundColor(colors.textSecondary)
+                }
+            }
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                PillButton(title: "Nein", style: .plain, minWidth: 72, action: onNo)
+                    .help("Schnittpunkte behalten, nichts markieren (Esc)")
+                PillButton(title: "Ja", style: .filled, minWidth: 72, action: onYes)
+                    .help("Bereich zwischen den Schnittpunkten markieren (Eingabe)")
+            }
+        }
+        .padding(14)
+        .frame(width: Self.width, alignment: .leading)
+        .glassSurface(RoundedRectangle(cornerRadius: 16, style: .continuous), strong: true, elevated: true)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Bereich zwischen den Schnittpunkten auswählen?")
     }
 }
 

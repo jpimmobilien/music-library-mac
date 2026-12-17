@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import MLCore
+import MLVisualizer
 import MLStore
 import MLTags
 import MLStudio
@@ -96,6 +97,8 @@ enum SnapshotRunner {
                 m.visualizer.turnOff()
                 m.settings.visualizerTheme = .spectrumGlass
                 m.settings.visualizerMode = .window
+                m.settings.visualizerPanel = VisualizerPanelFrame()
+                VisualizerPanel.alwaysShowChrome = false
                 m.settings.playerBackground = .auto
                 m.player.engine.levels.demoValues = nil
                 LibrarySelectionStore.shared.clear()
@@ -156,33 +159,44 @@ enum SnapshotRunner {
         return list
     }
 
-    /// Version 2.8: Music Visualizer – alle fünf Themes (hell/dunkel), Fenster, erweiterte Darstellung, Vollbild,
-    /// Auswahl in der Player-Leiste.
+    /// Music Visualizer (2.8.1): alle fünf Themes (hell/dunkel) im anpassbaren Fenster, das Fenster im Hauptfenster
+    /// (Standard, groß mit Bedienelementen, mit Warteschlange, kleines Hauptfenster), Vollbild, Auswahl in der
+    /// Player-Leiste.
     @MainActor
     private static func visualizerScenarios(library: @escaping @MainActor (LibrarySection, Destination?, SidePanel?, Bool, PlayerTheme) -> @MainActor (AppModel) -> Void,
                                             main: @escaping @MainActor () -> AnyView, big: CGSize, small: CGSize, wide: CGSize) -> [Scenario] {
-        func vis(_ theme: VisualizerTheme, on mode: VisualizerMode? = nil) -> @MainActor (AppModel) -> Void {
+        func vis(_ theme: VisualizerTheme, on mode: VisualizerMode? = nil, panel: VisualizerPanelFrame = VisualizerPanelFrame(),
+                 chrome: Bool = false) -> @MainActor (AppModel) -> Void {
             return { m in
                 library(.albums, nil, nil, false, .vinylStudio)(m)
                 m.settings.visualizerTheme = theme
+                m.settings.visualizerPanel = panel
+                VisualizerPanel.alwaysShowChrome = chrome
                 if let mode { m.visualizer.turnOn(mode) }
             }
         }
-        // Jedes Szenario entsteht hell und dunkel (Neon Pulse ist immer dunkel)
+        // Jedes Szenario entsteht hell und dunkel (Neon Pulse, Orbital Sound und Prism Dimension sind immer dunkel)
+        let tile = CGSize(width: 720, height: 420)
         var list: [Scenario] = VisualizerTheme.allCases.map { theme in
             let slug = theme.rawValue.lowercased().replacingOccurrences(of: "_", with: "-")
-            return Scenario(name: "90-visualizer-\(slug)", size: CGSize(width: 720, height: 420), prepare: vis(theme),
-                            view: { AnyView(VisualizerSurface(placement: .window)) })
+            return Scenario(name: "90-visualizer-\(slug)", size: tile,
+                            prepare: vis(theme, panel: VisualizerPanelFrame(width: 692, height: 392, x: 0.5, y: 0.5)),
+                            view: { AnyView(ZStack { AmbientBackground(); VisualizerPanel(area: tile) }) })
         }
         list += [
-            Scenario(name: "91-visualizer-erweitert", size: big, prepare: vis(.liquidWaves, on: .expanded), view: main),
-            Scenario(name: "91-visualizer-erweitert-warteschlange", size: wide, prepare: { m in
-                vis(.auroraFlow, on: .expanded)(m)
+            Scenario(name: "91-visualizer-fenster", size: big, prepare: vis(.liquidWaves, on: .window), view: main),
+            Scenario(name: "91-visualizer-fenster-gross", size: big,
+                     prepare: vis(.orbitalSound, on: .window, panel: VisualizerPanelFrame(width: 980, height: 560, x: 0, y: 0), chrome: true),
+                     view: main),
+            Scenario(name: "91-visualizer-fenster-warteschlange", size: wide, prepare: { m in
+                vis(.prismDimension, on: .window, panel: VisualizerPanelFrame(width: 620, height: 380, x: 0.5, y: 0.3))(m)
                 m.sidePanel = .queue
             }, view: main),
-            Scenario(name: "91-visualizer-erweitert-klein", size: small, prepare: vis(.neonPulse, on: .expanded), view: main),
+            Scenario(name: "91-visualizer-fenster-klein", size: small,
+                     prepare: vis(.neonPulse, on: .window, panel: VisualizerPanelFrame(width: 300, height: 190, x: 1, y: 1), chrome: true),
+                     view: main),
             Scenario(name: "92-visualizer-vollbild", size: CGSize(width: 1440, height: 900), prepare: vis(.orbitalSound, on: .fullscreen),
-                     view: { AnyView(VisualizerSurface(placement: .fullscreen)) }),
+                     view: { AnyView(VisualizerSurface()) }),
             Scenario(name: "93-visualizer-auswahl", size: CGSize(width: 540, height: 560), prepare: vis(.spectrumGlass, on: .window), view: {
                 AnyView(ZStack(alignment: .top) {
                     AmbientBackground()
@@ -415,6 +429,21 @@ enum SnapshotRunner {
                 StudioDemo.cuts(s, removed: [TrimRange(start: 0, end: 12.5), TrimRange(start: 95.0, end: 131.0)],
                                 marks: [TrimRange(start: 160.2, end: 171.9)])
                 withJobs(s)
+            }, view: main),
+            // 2.8.1: Abfrage nach zwei neuen Schnittpunkten, danach die Auswahl zwischen ihnen
+            Scenario(name: "64-schnitt-abfrage", size: big, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 60.2)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 110.0, end: 118.6)], markers: [48.6, 71.3])
+                s.cutPairPrompt = TrimRange(start: 48.6, end: 71.3)
+            }, view: main),
+            Scenario(name: "64-schnitt-abfrage-ja", size: big, prepare: studio(.studio) { m, s in
+                if let src = StudioDemo.libraryTrackSource(m) {
+                    StudioDemo.load(s, src, selection: TrimRange(start: 8.4, end: 141.2), playhead: 60.2)
+                }
+                StudioDemo.cuts(s, removed: [TrimRange(start: 110.0, end: 118.6)], markers: [48.6, 71.3],
+                                marks: [TrimRange(start: 48.6, end: 71.3)])
             }, view: main),
             Scenario(name: "64-schnitt-zoom", size: wide, prepare: studio(.studio) { m, s in
                 if let src = StudioDemo.libraryTrackSource(m) {

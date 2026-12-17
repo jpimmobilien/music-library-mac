@@ -27,6 +27,12 @@ Rückgängig). Spotify liefert nur Titel und Cover (DRM). Siehe [docs/V2_2_AENDE
 Auto-Tune, Equalizer und Beschneiden – dauerhaft, mit Sicherung und Rückgängig. Siehe
 [docs/V2_3_AENDERUNGEN.md](docs/V2_3_AENDERUNGEN.md).
 
+**Version 2.8.1** verbessert den Music Visualizer und den Audio-Schnitt gezielt: genau **zwei Darstellungen** – echtes
+Vollbild und ein **anpassbares Fenster im Hauptfenster** (frei verschieben und in der Größe ändern, die Bibliothek
+bleibt bedienbar) –, **fünf neu gestaltete Themes** mit mehreren Szenen, 3D-Elementen und Feedback-Effekten auf der
+GPU (**Prism Dimension** ersetzt Aurora Flow), und im Schnitt nach zwei neuen Schnittpunkten die Abfrage, ob der
+**Bereich dazwischen markiert** werden soll. Siehe [docs/V2_8_1_AENDERUNGEN.md](docs/V2_8_1_AENDERUNGEN.md).
+
 **Version 2.8** bringt zwei Erweiterungen: einen **erweiterten Audio-Schnitt** – beliebig viele Bereiche entfernen
 oder behalten, Schnittpunkte, weiche Übergänge, Rückgängig/Wiederherstellen, Entwürfe, Vorhören des Ergebnisses
 (auf „Hinzufügen“, im Studio und aus der Titelbearbeitung) – und den **Music Visualizer** mit fünf eigenständigen
@@ -75,6 +81,7 @@ ACE-Step 1.5) gibt es einen Machbarkeitsbericht: [docs/KI_MUSIK_MACHBARKEIT.md](
 ## Inhalt
 
 - [docs/INSTALLATION.md](docs/INSTALLATION.md) – Installation, Update, erster Start, Signieren/Beglaubigen
+- [docs/V2_8_1_AENDERUNGEN.md](docs/V2_8_1_AENDERUNGEN.md) – Visualizer-Fenster, neue Themes, Auswahl zwischen Schnittpunkten (Version 2.8.1)
 - [docs/V2_8_AENDERUNGEN.md](docs/V2_8_AENDERUNGEN.md) – Mehrfach-Schnitt und Music Visualizer (Version 2.8)
 - [docs/V2_7_AENDERUNGEN.md](docs/V2_7_AENDERUNGEN.md) – Scrollposition, Scrollen, Zufall mit Ausschlüssen, Cover (Version 2.7)
 - [docs/V2_6_AENDERUNGEN.md](docs/V2_6_AENDERUNGEN.md) – KI-Hörbücher & Hörspiele (Version 2.6)
