@@ -1,0 +1,15 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+Rechner: x86_64 · Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+Music Library.dmg: OK
+hdiutil: verify: checksum of "dist/Music Library.dmg" is VALID
+/dev/disk2s1        	Apple_HFS                      	/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.9jNk0RDUZC
+Music Library.app
+Programme
+"disk2" ejected.
+Architekturen: x86_64 arm64
+/Users/runner/Applications/Music Library.app: valid on disk
+/Users/runner/Applications/Music Library.app: satisfies its Designated Requirement
+Version: 2.8.1
+Vorgänger: 2.8.0
