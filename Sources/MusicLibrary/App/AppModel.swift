@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import MLCore
+import MLVisualizer
 import MLStore
 import MLTags
 
@@ -127,9 +128,6 @@ final class AppModel: ObservableObject {
         if settings.coverCacheLimitMB != oldValue.coverCacheLimitMB { ArtworkStore.shared.setDiskLimit(megabytes: settings.coverCacheLimitMB) }
         if settings.visualizer != oldValue.visualizer || settings.animationLevel != oldValue.animationLevel {
             player.setVisualizer(settings.visualizer && PlayerMotionPolicy.continuous(settings))
-        }
-        if settings.visualizerWindowFloats != oldValue.visualizerWindowFloats {
-            (visualizer?.windows as? VisualizerWindowController)?.updateLevel()
         }
         if settings.dynamicCoverColors != oldValue.dynamicCoverColors {
             CoverAmbience.shared.update(for: player.current, enabled: settings.dynamicCoverColors)

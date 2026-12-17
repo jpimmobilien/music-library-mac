@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import MLCore
+import MLVisualizer
 
 /// Mini-Player (v2): schwebende Liquid-Glass-Fläche mit Tiefe am unteren Fensterrand, in fünf Größen
 /// (`settings.miniPlayerSize`; v2.1: „Sehr groß“ und „Riesig“ mit eigenem Aufbau, siehe `MiniExtraLargeLayout`

@@ -122,11 +122,15 @@ public final class VisualizerRenderer: @unchecked Sendable {
 
     // MARK: Zeichenfläche (Feedback)
 
-    /// Feedback-Zustand einer Zeichenfläche: zwei Texturen im Wechsel, so groß wie das Ziel.
+    /// Feedback-Zustand einer Zeichenfläche: zwei Texturen im Wechsel. Beim Ändern der Größe wird höchstens alle
+    /// 0,1 s neu angelegt (dazwischen gestreckt); das letzte Bild wird dabei übernommen – kein Aufblitzen.
     public final class Canvas {
         fileprivate var textures: [MTLTexture] = []
         fileprivate var index = 0
         fileprivate var needsClear = true
+        /// Bisheriges Bild nach dem Neuanlegen (Quelle für genau ein Bild).
+        fileprivate var carry: MTLTexture?
+        private var lastAllocation: CFTimeInterval = 0
         public private(set) var width = 0
         public private(set) var height = 0
 
@@ -136,15 +140,23 @@ public final class VisualizerRenderer: @unchecked Sendable {
         public func reset() { needsClear = true }
 
         fileprivate func ensure(device: MTLDevice, width w: Int, height h: Int) {
+            let w = max(w, 1), h = max(h, 1)
             guard w != width || h != height || textures.count != 2 else { return }
-            let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: VisualizerRenderer.feedbackPixelFormat, width: max(w, 1), height: max(h, 1), mipmapped: false)
+            let now = CACurrentMediaTime()
+            let big = textures.count != 2 || Double(w * h) > Double(width * height) * 1.6 || Double(w * h) < Double(width * height) * 0.4
+            guard big || now - lastAllocation > 0.1 else { return }
+            let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: VisualizerRenderer.feedbackPixelFormat, width: w, height: h, mipmapped: false)
             desc.usage = [.renderTarget, .shaderRead]
             desc.storageMode = .private
-            textures = (0..<2).compactMap { _ in device.makeTexture(descriptor: desc) }
+            let fresh = (0..<2).compactMap { _ in device.makeTexture(descriptor: desc) }
+            guard fresh.count == 2 else { return }
+            carry = textures.count == 2 && !needsClear ? textures[index] : nil
+            textures = fresh
             width = w
             height = h
             index = 0
-            needsClear = true
+            lastAllocation = now
+            if carry == nil { needsClear = true }
         }
     }
 
@@ -155,21 +167,21 @@ public final class VisualizerRenderer: @unchecked Sendable {
         canvas.ensure(device: device, width: target.width, height: target.height)
         guard canvas.textures.count == 2 else { return }
         if canvas.needsClear {
-            for tex in canvas.textures {
-                let clear = MTLRenderPassDescriptor()
-                clear.colorAttachments[0].texture = tex
-                clear.colorAttachments[0].loadAction = .clear
-                clear.colorAttachments[0].storeAction = .store
-                let dark = Double(uniforms.a.w)
-                let g = 0.955 * (1 - dark)
-                clear.colorAttachments[0].clearColor = MTLClearColor(red: g, green: g * 0.995, blue: min(1, g * 1.02), alpha: 1)
-                commandBuffer.makeRenderCommandEncoder(descriptor: clear)?.endEncoding()
-            }
+            let clear = MTLRenderPassDescriptor()
+            clear.colorAttachments[0].texture = canvas.textures[canvas.index]
+            clear.colorAttachments[0].loadAction = .clear
+            clear.colorAttachments[0].storeAction = .store
+            let g = 0.955 * (1 - Double(uniforms.a.w))
+            clear.colorAttachments[0].clearColor = MTLClearColor(red: g, green: g * 0.995, blue: min(1, g * 1.02), alpha: 1)
+            commandBuffer.makeRenderCommandEncoder(descriptor: clear)?.endEncoding()
             canvas.needsClear = false
         }
-        let src = canvas.textures[canvas.index]
+        let src = canvas.carry ?? canvas.textures[canvas.index]
         let dst = canvas.textures[1 - canvas.index]
-        // 1. Theme mit Feedback
+        canvas.carry = nil
+        // 1. Theme mit Feedback (in der Größe der Feedback-Texturen)
+        uniforms.a.x = Float(canvas.width)
+        uniforms.a.y = Float(canvas.height)
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = dst
         pass.colorAttachments[0].loadAction = .dontCare
@@ -181,6 +193,8 @@ public final class VisualizerRenderer: @unchecked Sendable {
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             enc.endEncoding()
         }
+        uniforms.a.x = Float(target.width)
+        uniforms.a.y = Float(target.height)
         // 2. Auf das Ziel
         let present = MTLRenderPassDescriptor()
         present.colorAttachments[0].texture = target

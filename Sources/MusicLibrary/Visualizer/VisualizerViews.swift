@@ -2,9 +2,10 @@ import SwiftUI
 import AppKit
 import MetalKit
 import MLCore
+import MLVisualizer
 
-// Music Visualizer (2.8) – Oberfläche: Metal-Fläche, Bedienleiste (Theme, Darstellung, Schließen), Theme-Auswahl
-// mit lebendigen Vorschauen, erweiterte Fläche im Hauptfenster und der Umschalter in der Player-Leiste.
+// Music Visualizer – Oberfläche: Metal-Fläche, Vollbild mit Bedienleiste, Theme-Auswahl mit lebendigen Vorschauen
+// und der Umschalter in der Player-Leiste. Das anpassbare Fenster im Hauptfenster steht in VisualizerPanel.swift.
 
 // MARK: - Metal-Fläche
 
@@ -20,6 +21,8 @@ struct VisualizerCanvas: View {
     var onPointer: (() -> Void)? = nil
     /// Doppelklick (Vollbild ein/aus).
     var onDoubleClick: (() -> Void)? = nil
+    /// Nimmt die Fläche selbst Maus-Ereignisse an? Im Fenster im Hauptfenster übernimmt das SwiftUI (Verschieben).
+    var interactive = true
     @Environment(\.musicColors) private var colors
     @Environment(\.continuousMotion) private var motion
 
@@ -30,7 +33,8 @@ struct VisualizerCanvas: View {
             VisualizerStill(theme: theme, dark: dark, tint: tint, preview: preview)
         } else {
             VisualizerMetalView(config: VisualizerMTKView.Config(theme: theme, dark: dark, tint: tint, playing: playing,
-                                                                  preview: preview, demo: demo, motion: motion ? 1 : 0.35),
+                                                                  preview: preview, demo: demo, motion: motion ? 1 : 0.35,
+                                                                  interactive: interactive && !preview),
                                 onPointer: onPointer, onDoubleClick: onDoubleClick)
         }
     }
@@ -66,10 +70,9 @@ struct VisualizerStill: View {
     static func render(theme: VisualizerTheme, dark: Bool, tint: SIMD3<Float>, width: Int, height: Int, time: Double = 12.4) -> CGImage? {
         guard let renderer = VisualizerRenderer.shared else { return nil }
         var u = VisualizerUniforms()
-        VisualizerFeed.fillDemo(&u, time: time)
         u.a.w = dark ? 1 : 0
         u.tint = SIMD4(tint.x, tint.y, tint.z, 1)
-        return renderer.renderImage(theme: theme, uniforms: u, width: width, height: height)
+        return renderer.renderImage(theme: theme, base: u, time: time, width: width, height: height)
     }
 }
 
@@ -80,7 +83,7 @@ private struct VisualizerMetalView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> VisualizerMTKView {
         let view = VisualizerMTKView(frame: NSRect(x: 0, y: 0, width: 64, height: 64), device: VisualizerRenderer.shared?.device)
-        view.meter = AppModel.shared?.player.engine.levels
+        view.source = AppModel.shared?.player.engine.levels
         view.onPointer = onPointer
         view.onDoubleClick = onDoubleClick
         view.apply(config)
@@ -111,10 +114,11 @@ final class VisualizerMTKView: MTKView {
         var preview: Bool
         var demo: Bool
         var motion: Float
+        var interactive: Bool
     }
 
     /// Pegelabgriff der Wiedergabe (nil in Vorschauen ohne Player).
-    var meter: LevelMeter?
+    var source: VisualizerSpectrumSource?
     var onPointer: (() -> Void)?
     var onDoubleClick: (() -> Void)?
     private var tracking: NSTrackingArea?
@@ -129,6 +133,8 @@ final class VisualizerMTKView: MTKView {
     private var themeChangedAt: CFTimeInterval = 0
     private var lastBudgetCheck = 0
     private var uniforms = VisualizerUniforms()
+    /// Feedback-Zustand (Spuren, Tunnel, Farbsäume) – je Fläche eigener.
+    private let canvas = VisualizerRenderer.Canvas()
     private weak var observedWindow: NSWindow?
 
     override init(frame: CGRect, device: MTLDevice?) {
@@ -155,7 +161,7 @@ final class VisualizerMTKView: MTKView {
     func apply(_ c: Config) {
         let old = config
         config = c
-        if old == nil || old?.preview != c.preview {
+        if old == nil || old?.preview != c.preview || old?.interactive != c.interactive {
             preferredFramesPerSecond = c.preview ? 30 : 60
             pixelBudget = c.preview ? 140_000 : Self.defaultBudget
             updateTrackingAreas()
@@ -163,6 +169,7 @@ final class VisualizerMTKView: MTKView {
         if let old, old.theme != c.theme { themeChangedAt = CACurrentMediaTime() }
         if old != c { idleFrames = 0 }
         clearColor = c.dark ? MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1) : MTLClearColor(red: 0.955, green: 0.95, blue: 0.975, alpha: 1)
+        if let old, old.dark != c.dark { canvas.reset() }
         updateRunning()
     }
 
@@ -181,9 +188,10 @@ final class VisualizerMTKView: MTKView {
 
     // MARK: Maus
 
-    /// Vorschauen (in Schaltflächen) lassen Klicks durch; die große Fläche nimmt Doppelklick und Verschieben an.
+    /// Vorschauen (in Schaltflächen) und das Fenster im Hauptfenster lassen Klicks durch; das Vollbild nimmt
+    /// Doppelklick und Mausbewegung selbst an.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        config?.preview == true ? nil : super.hitTest(point)
+        config?.interactive == true ? super.hitTest(point) : nil
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -191,7 +199,7 @@ final class VisualizerMTKView: MTKView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let tracking { removeTrackingArea(tracking) }
-        guard config?.preview != true else { tracking = nil; return }
+        guard config?.interactive == true else { tracking = nil; return }
         let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil)
         addTrackingArea(area)
         tracking = area
@@ -209,11 +217,6 @@ final class VisualizerMTKView: MTKView {
         onPointer?()
         if event.clickCount == 2, let onDoubleClick {
             onDoubleClick()
-            return
-        }
-        // Im eigenen Fenster: Ziehen an der Fläche verschiebt das Fenster
-        if let window, window.frameAutosaveName == "MusicVisualizer", !window.styleMask.contains(.fullScreen) {
-            window.performDrag(with: event)
             return
         }
         super.mouseDown(with: event)
@@ -304,20 +307,20 @@ final class VisualizerMTKView: MTKView {
         if c.demo {
             VisualizerFeed.fillDemo(&uniforms, time: now.truncatingRemainder(dividingBy: 3600))
         } else {
-            uniforms = VisualizerFeed.shared.step(now: now, meter: meter, playing: c.playing)
+            uniforms = VisualizerFeed.shared.step(now: now, source: source, playing: c.playing)
         }
         let size = drawableSize
         uniforms.a.x = Float(size.width)
         uniforms.a.y = Float(size.height)
         uniforms.a.w = c.dark ? 1 : 0
         uniforms.c.w = c.motion
-        // Weich einblenden: nach dem Übersetzen der Shader und beim Theme-Wechsel
+        // Weich einblenden: nach dem Übersetzen der Shader und beim Theme-Wechsel (das Feedback blendet das alte
+        // Theme zusätzlich sanft aus)
         let fadeIn = min(1, (now - readyAt) / 0.45)
-        let themeFade = themeChangedAt > 0 ? min(1, 0.35 + (now - themeChangedAt) / 0.4) : 1
+        let themeFade = themeChangedAt > 0 ? min(1, 0.6 + (now - themeChangedAt) / 0.35) : 1
         uniforms.tint = SIMD4(c.tint.x, c.tint.y, c.tint.z, Float(min(fadeIn, themeFade)))
-        guard let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
-              let cb = renderer.queue.makeCommandBuffer() else { return }
-        renderer.encode(theme: c.theme, uniforms: &uniforms, pass: pass, into: cb)
+        guard let drawable = currentDrawable, let cb = renderer.queue.makeCommandBuffer() else { return }
+        renderer.encode(theme: c.theme, uniforms: &uniforms, canvas: canvas, target: drawable.texture, into: cb)
         frameCount += 1
         if !c.preview, frameCount % 30 == 0 {
             cb.addCompletedHandler { [weak renderer] b in renderer?.report(gpuSeconds: b.gpuEndTime - b.gpuStartTime) }
@@ -348,16 +351,13 @@ final class VisualizerMTKView: MTKView {
     }
 }
 
-// MARK: - Oberfläche mit Bedienleiste
+// MARK: - Vollbild mit Bedienleiste
 
-enum VisualizerPlacement { case window, expanded, fullscreen }
-
-/// Visualizer mit dezenter Bedienleiste (erscheint bei Mausbewegung, verschwindet nach kurzer Zeit).
+/// Visualizer im Vollbild mit dezenter Bedienleiste (erscheint bei Mausbewegung, verschwindet nach kurzer Zeit;
+/// der Zeiger wird mit ausgeblendet).
 struct VisualizerSurface: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var player: PlayerService
-    @Environment(\.musicColors) private var colors
-    let placement: VisualizerPlacement
     @State private var controls = true
     @State private var hideTask: Task<Void, Never>?
     @State private var menuOpen = false
@@ -367,21 +367,18 @@ struct VisualizerSurface: View {
         ZStack {
             VisualizerCanvas(theme: theme, playing: player.isPlaying, onPointer: { poke() },
                              onDoubleClick: { model.visualizer.toggleFullscreen() })
-                .id(placement)
             if controls || menuOpen {
                 VStack(spacing: 0) {
                     HStack(alignment: .top) {
-                        if placement != .window { VisualizerNowPlaying() }
+                        VisualizerNowPlaying()
                         Spacer(minLength: 12)
-                        VisualizerControlBar(placement: placement, menuOpen: $menuOpen)
+                        VisualizerControlBar(menuOpen: $menuOpen)
                     }
                     Spacer(minLength: 0)
-                    if placement == .fullscreen {
-                        VisualizerTransport()
-                            .padding(.bottom, 26)
-                    }
+                    VisualizerTransport()
+                        .padding(.bottom, 26)
                 }
-                .padding(.top, placement == .window ? 8 : 16)
+                .padding(.top, 16)
                 .padding(.horizontal, 16)
                 .transition(.opacity)
             }
@@ -396,16 +393,16 @@ struct VisualizerSurface: View {
         .onAppear { poke() }
         .onDisappear { hideTask?.cancel() }
         .animation(Motion.easeOut(Motion.medium), value: controls)
-        // Neon Pulse und Vollbild immer dunkel – nur hier, nicht für das ganze Fenster
-        .modifier(VisualizerDarkOverride(active: theme.alwaysDark || placement == .fullscreen))
+        // Vollbild immer dunkel – nur hier, nicht für das ganze Fenster
+        .modifier(VisualizerDarkOverride(active: true))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Music Visualizer – \(theme.label)")
+        .accessibilityLabel("Music Visualizer im Vollbild – \(theme.label)")
     }
 
-    /// Mausbewegung: Bedienleiste zeigen und Ausblenden neu planen (Vollbild: Zeiger mit ausblenden).
+    /// Mausbewegung: Bedienleiste zeigen und Ausblenden neu planen.
     private func poke() {
         if !controls { controls = true }
-        scheduleHide(after: placement == .fullscreen ? 2.6 : 3.0)
+        scheduleHide(after: 2.6)
     }
 
     private func scheduleHide(after seconds: Double) {
@@ -414,12 +411,12 @@ struct VisualizerSurface: View {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, !menuOpen else { return }
             controls = false
-            if placement == .fullscreen { NSCursor.setHiddenUntilMouseMoves(true) }
+            NSCursor.setHiddenUntilMouseMoves(true)
         }
     }
 }
 
-/// Titel und Interpret (erweitert und Vollbild).
+/// Titel und Interpret (Vollbild).
 private struct VisualizerNowPlaying: View {
     @EnvironmentObject private var player: PlayerService
     @Environment(\.musicColors) private var colors
@@ -448,7 +445,7 @@ private struct VisualizerNowPlaying: View {
 }
 
 /// Dunkle Farben nur für diesen Teil der Oberfläche.
-private struct VisualizerDarkOverride: ViewModifier {
+struct VisualizerDarkOverride: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.musicColors) private var colors
     let active: Bool
@@ -461,51 +458,19 @@ private struct VisualizerDarkOverride: ViewModifier {
     }
 }
 
-/// Bedienleiste: Theme-Auswahl, Darstellung (Fenster, erweitert, Vollbild) und Schließen.
+/// Bedienleiste im Vollbild: Theme-Auswahl, zurück ins Fenster und Ausschalten.
 struct VisualizerControlBar: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var vis: MusicVisualizer
     @Environment(\.musicColors) private var colors
-    let placement: VisualizerPlacement
     @Binding var menuOpen: Bool
 
     var body: some View {
         HStack(spacing: 2) {
-            Button { menuOpen.toggle() } label: {
-                HStack(spacing: 6) {
-                    Icon(Icons.palette, size: 16, color: colors.textPrimary)
-                    Text(model.settings.visualizerTheme.label)
-                        .textStyle(Typo.labelLarge)
-                        .foregroundColor(colors.textPrimary)
-                        .lineLimit(1)
-                        .fixedSize()
-                    Icon(Icons.expandMore, size: 14, color: colors.textSecondary)
-                }
-                .padding(.horizontal, 10)
-                .frame(height: 30)
-                .contentShape(Capsule())
-            }
-            .buttonStyle(PressScaleStyle(scale: 0.95))
-            .help("Theme wählen")
-            .accessibilityLabel("Theme: \(model.settings.visualizerTheme.label)")
-            .popover(isPresented: $menuOpen, arrowEdge: .bottom) {
-                VisualizerThemePicker { menuOpen = false }
-                    .padding(12)
-                    .environmentObject(model)
-                    .environmentObject(model.player)
-                    .environmentObject(vis)
-                    .environment(\.musicColors, colors)
-                    .environment(\.colorScheme, colors.dark ? .dark : .light)
-            }
+            VisualizerThemeButton(menuOpen: $menuOpen)
             Rectangle().fill(colors.hairline).frame(width: 1, height: 18).padding(.horizontal, 4)
-            modeButton(.window, icon: Icons.visualizerWindow, label: "Schwebendes Fenster")
-            modeButton(.expanded, icon: Icons.visualizerExpanded, label: "Erweiterte Darstellung im Hauptfenster")
-            if placement == .fullscreen {
-                IconTap(icon: Icons.fullscreenExit, label: "Vollbild beenden (Esc)", tint: colors.accentText, iconSize: 18, touch: 30) {
-                    vis.exitFullscreen()
-                }
-            } else {
-                modeButton(.fullscreen, icon: Icons.fullscreen, label: "Vollbild (⇧⌥⌘V, Doppelklick)")
+            IconTap(icon: Icons.fullscreenExit, label: "Zurück ins Fenster (Esc)", tint: colors.accentText, iconSize: 18, touch: 30) {
+                vis.exitFullscreen()
             }
             Rectangle().fill(colors.hairline).frame(width: 1, height: 18).padding(.horizontal, 4)
             IconTap(icon: Icons.close, label: "Visualizer ausschalten", tint: colors.textPrimary, iconSize: 16, touch: 30) {
@@ -516,14 +481,43 @@ struct VisualizerControlBar: View {
         .padding(.vertical, 3)
         .glassSurface(Capsule(), strong: true, elevated: true)
     }
+}
 
-    private func modeButton(_ m: VisualizerMode, icon: String, label: String) -> some View {
-        let current = vis.presentedMode == m
-        return IconTap(icon: icon, label: label, tint: current ? colors.accentText : colors.textPrimary, iconSize: 17, touch: 30) {
-            vis.setMode(m)
+/// Theme-Name mit Pfeil – öffnet die Auswahl mit Vorschauen.
+struct VisualizerThemeButton: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var vis: MusicVisualizer
+    @Environment(\.musicColors) private var colors
+    @Binding var menuOpen: Bool
+    var compact = false
+
+    var body: some View {
+        Button { menuOpen.toggle() } label: {
+            HStack(spacing: 6) {
+                Icon(Icons.palette, size: compact ? 14 : 16, color: colors.textPrimary)
+                Text(model.settings.visualizerTheme.label)
+                    .textStyle(compact ? Typo.labelMedium : Typo.labelLarge)
+                    .foregroundColor(colors.textPrimary)
+                    .lineLimit(1)
+                    .fixedSize()
+                Icon(Icons.expandMore, size: compact ? 12 : 14, color: colors.textSecondary)
+            }
+            .padding(.horizontal, compact ? 8 : 10)
+            .frame(height: compact ? 26 : 30)
+            .contentShape(Capsule())
         }
-        .background(Circle().fill(current ? colors.accentSoft : .clear).frame(width: 28, height: 28))
-        .disabled(current)
+        .buttonStyle(PressScaleStyle(scale: 0.95))
+        .help("Theme wählen")
+        .accessibilityLabel("Theme: \(model.settings.visualizerTheme.label)")
+        .popover(isPresented: $menuOpen, arrowEdge: .bottom) {
+            VisualizerThemePicker { menuOpen = false }
+                .padding(12)
+                .environmentObject(model)
+                .environmentObject(model.player)
+                .environmentObject(vis)
+                .environment(\.musicColors, colors)
+                .environment(\.colorScheme, colors.dark ? .dark : .light)
+        }
     }
 }
 
@@ -614,23 +608,6 @@ private struct VisualizerThemeTile: View {
         .accessibilityLabel("\(theme.label)\(selected ? ", ausgewählt" : "")")
         .accessibilityHint(theme.subtitle)
         .animation(Motion.easeOut(Motion.short), value: hover)
-    }
-}
-
-// MARK: - Erweiterte Darstellung im Hauptfenster
-
-/// Große Glasfläche über dem Inhalt des Bereichs (Navigation, Seitenleiste und Player bleiben bedienbar).
-struct VisualizerExpandedPanel: View {
-    @Environment(\.musicColors) private var colors
-
-    var body: some View {
-        VisualizerSurface(placement: .expanded)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-                    .strokeBorder(Color.white.opacity(colors.dark ? 0.10 : 0.45), lineWidth: 1)
-            )
-            .shadow(color: Color.black.opacity(colors.dark ? 0.45 : 0.16), radius: 24, y: 10)
     }
 }
 
@@ -770,8 +747,7 @@ struct VisualizerQuickPanel: View {
                     .foregroundColor(colors.textSecondary)
                     .textCase(.uppercase)
                 HStack(spacing: 8) {
-                    modeTile(.window, icon: Icons.visualizerWindow, text: "Schwebendes Fenster")
-                    modeTile(.expanded, icon: Icons.visualizerExpanded, text: "Großer Bereich im Fenster")
+                    modeTile(.window, icon: Icons.visualizerWindow, text: "Verschieben, Größe frei")
                     modeTile(.fullscreen, icon: Icons.fullscreen, text: "Ganzer Bildschirm")
                 }
             }
@@ -797,7 +773,7 @@ struct VisualizerQuickPanel: View {
                     .lineLimit(1)
             }
             .padding(10)
-            .frame(width: 150, alignment: .leading)
+            .frame(width: 230, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? colors.accentSoft : colors.textPrimary.opacity(0.045)))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(selected ? colors.accent.opacity(0.6) : .clear, lineWidth: 1.2))
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

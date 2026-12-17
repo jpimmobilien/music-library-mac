@@ -1,20 +1,22 @@
 import SwiftUI
 import AppKit
 import MLCore
+import MLVisualizer
 
-/// Fenster des Music Visualizers (2.8): ein eigenes, schwebendes Fenster (verschiebbar, Größe änderbar, über allen
-/// Bereichen sichtbar) und dessen Vollbild. Vollbild ist das macOS-Vollbild dieses Fensters – mit eigenem Space,
-/// ausgeblendeter Menüleiste und Dock; Esc oder die Schaltfläche führen zurück.
+/// Echtes Vollbild des Music Visualizers (2.8.1): ein eigenes Fenster, das nur für das macOS-Vollbild existiert –
+/// mit eigenem Space, ausgeblendeter Menüleiste und Dock. Es öffnet sich genau dort, wo das Visualizer-Fenster im
+/// Hauptfenster liegt, und kehrt beim Verlassen dorthin zurück; danach wird es geschlossen und das Fenster im
+/// Hauptfenster übernimmt wieder. Esc, die Schaltfläche, das grüne Ampellicht oder Mission Control führen zurück.
 @MainActor
 final class VisualizerWindowController: NSObject, NSWindowDelegate, VisualizerWindowHosting {
     private weak var model: AppModel?
     private var window: NSWindow?
-    /// Nach dem Verlassen des Vollbilds: Fenster schließen bzw. ausblenden (Wechsel zu „erweitert“ oder Ausschalten).
-    private var afterExit: AfterExit = .stay
     private var closingProgrammatically = false
+    /// Nach dem Verlassen des Vollbilds schließen (immer – das Fenster gibt es nur für das Vollbild).
+    private var exiting = false
+    /// Ausschalten während des Übergangs ins Vollbild: danach gleich wieder verlassen.
+    private var pendingDismiss = false
     private var keyMonitor: Any?
-
-    private enum AfterExit { case stay, hide, close }
 
     init(model: AppModel) {
         self.model = model
@@ -26,108 +28,74 @@ final class VisualizerWindowController: NSObject, NSWindowDelegate, VisualizerWi
     private func makeWindow() -> NSWindow {
         if let window { return window }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 360),
-                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                         styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
         w.title = "Visualizer"
         w.titleVisibility = .hidden
         w.titlebarAppearsTransparent = true
-        w.isMovableByWindowBackground = true
         w.isReleasedWhenClosed = false
-        w.minSize = NSSize(width: 320, height: 200)
+        w.minSize = NSSize(width: 300, height: 190)
         w.collectionBehavior = [.fullScreenPrimary, .managed]
         w.backgroundColor = .black
         w.tabbingMode = .disallowed
-        w.animationBehavior = .documentWindow
+        w.animationBehavior = .none
         w.delegate = self
         if let model {
-            let root = ThemedRoot(model: model) { VisualizerSurface(placement: .window) }
+            let root = ThemedRoot(model: model) { VisualizerSurface() }
             let host = NSHostingView(rootView: root)
             host.sizingOptions = []
             w.contentView = host
         }
-        if !w.setFrameUsingName("MusicVisualizer") {
-            placeNearMainWindow(w)
-        }
-        w.setFrameAutosaveName("MusicVisualizer")
         window = w
         installKeyMonitor()
         return w
     }
 
-    /// Erstes Öffnen: unten rechts im Hauptfenster (über dem Player), sonst Bildschirmmitte.
-    private func placeNearMainWindow(_ w: NSWindow) {
-        let size = NSSize(width: 600, height: 360)
-        if let main = MainWindowRef.window {
-            let f = main.frame
-            let origin = NSPoint(x: f.maxX - size.width - 28, y: f.minY + 130)
-            w.setFrame(NSRect(origin: origin, size: size), display: false)
-        } else {
-            w.setContentSize(size)
-            w.center()
+    /// Bildschirmrechteck des Fensters im Hauptfenster (Ausgangspunkt der Animation) – sonst mittig auf dessen
+    /// Bildschirm.
+    private func startFrame(from rect: CGRect?) -> NSRect {
+        if let rect, rect.width > 40, rect.height > 40, let main = MainWindowRef.window, let content = main.contentView {
+            let local = NSRect(x: rect.minX, y: content.bounds.height - rect.maxY, width: rect.width, height: rect.height)
+            return main.convertToScreen(content.convert(local, to: nil))
         }
+        let screen = MainWindowRef.window?.screen ?? NSScreen.main
+        let f = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+        return NSRect(x: f.midX - 300, y: f.midY - 180, width: 600, height: 360)
     }
-
-    private var floats: Bool { model?.settings.visualizerWindowFloats ?? true }
 
     // MARK: VisualizerWindowHosting
 
-    func showWindow(fromFullscreen: Bool) {
+    func showFullscreen(from rect: CGRect?) {
         let w = makeWindow()
-        afterExit = .stay
-        if isFullscreen {
-            w.toggleFullScreen(nil)
-            return
-        }
-        w.level = floats ? .floating : .normal
-        if !w.isVisible { w.alphaValue = 0 }
-        w.makeKeyAndOrderFront(nil)
-        if w.alphaValue < 1 {
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.22
-                w.animator().alphaValue = 1
-            }
-        }
-    }
-
-    func hideWindow() {
-        guard let w = window else { return }
-        if isFullscreen {
-            afterExit = .hide
-            w.toggleFullScreen(nil)
-        } else if w.isVisible {
-            w.orderOut(nil)
-        }
-    }
-
-    func showFullscreen() {
-        let w = makeWindow()
-        afterExit = .stay
+        exiting = false
+        pendingDismiss = false
         guard !isFullscreen else { return }
-        w.level = .normal
-        if !w.isVisible {
-            // Auf den Bildschirm des Hauptfensters
-            if let screen = MainWindowRef.window?.screen ?? NSScreen.main {
-                let f = screen.visibleFrame
-                w.setFrame(NSRect(x: f.midX - 300, y: f.midY - 180, width: 600, height: 360), display: false)
-            }
-            w.alphaValue = 1
-            w.makeKeyAndOrderFront(nil)
-        } else {
-            w.makeKeyAndOrderFront(nil)
-        }
+        if !w.isVisible { w.setFrame(startFrame(from: rect), display: false) }
+        w.alphaValue = 1
+        w.makeKeyAndOrderFront(nil)
         w.toggleFullScreen(nil)
     }
 
-    func dismissAll() {
+    func leaveFullscreen() {
         guard let w = window else { return }
         if isFullscreen {
-            afterExit = .close
+            exiting = true
             w.toggleFullScreen(nil)
         } else if w.isVisible {
-            closingProgrammatically = true
-            w.close()
-            closingProgrammatically = false
+            // Noch im Übergang ins Vollbild: nach dem Ankommen gleich wieder verlassen
+            pendingDismiss = true
         }
+    }
+
+    func dismissAll() {
+        leaveFullscreen()
+    }
+
+    private func closeWindow() {
+        guard let w = window, w.isVisible else { return }
+        closingProgrammatically = true
+        w.close()
+        closingProgrammatically = false
     }
 
     // MARK: NSWindowDelegate
@@ -138,34 +106,31 @@ final class VisualizerWindowController: NSObject, NSWindowDelegate, VisualizerWi
     }
 
     func windowDidEnterFullScreen(_ notification: Notification) {
+        if pendingDismiss || model?.visualizer.isOn != true || model?.visualizer.presentedMode != .fullscreen {
+            pendingDismiss = false
+            exiting = true
+            window?.toggleFullScreen(nil)
+            return
+        }
         model?.visualizer.windowDidEnterFullscreen()
     }
 
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
+        closeWindow()
+        model?.visualizer.windowDidExitFullscreen()
+    }
+
     func windowDidExitFullScreen(_ notification: Notification) {
-        guard let w = window else { return }
         NSCursor.setHiddenUntilMouseMoves(false)
-        switch afterExit {
-        case .close:
-            afterExit = .stay
-            closingProgrammatically = true
-            w.close()
-            closingProgrammatically = false
-        case .hide:
-            afterExit = .stay
-            w.orderOut(nil)
-        case .stay:
-            w.level = floats ? .floating : .normal
-            model?.visualizer.windowDidExitFullscreen()
-        }
+        exiting = false
+        // Zurück ins Fenster im Hauptfenster (beim Verlassen über das grüne Ampellicht bzw. Mission Control meldet
+        // erst dies den Wechsel), dann dieses Fenster schließen
+        model?.visualizer.windowDidExitFullscreen()
+        closeWindow()
+        MainWindowRef.window?.makeKeyAndOrderFront(nil)
     }
 
-    /// Einstellung „Fenster im Vordergrund“ geändert.
-    func updateLevel() {
-        guard let w = window, w.isVisible, !isFullscreen else { return }
-        w.level = floats ? .floating : .normal
-    }
-
-    // MARK: Tasten im Visualizer-Fenster
+    // MARK: Tasten im Vollbild
 
     /// Esc beendet das Vollbild, ←/→ wechseln das Theme, Leertaste spielt bzw. pausiert.
     private func installKeyMonitor() {
@@ -176,8 +141,8 @@ final class VisualizerWindowController: NSObject, NSWindowDelegate, VisualizerWi
             guard flags.isEmpty else { return event }
             switch event.keyCode {
             case 53: // Esc
-                if self.isFullscreen { model.visualizer.exitFullscreen(); return nil }
-                return event
+                model.visualizer.exitFullscreen()
+                return nil
             case 123: // ←
                 model.visualizer.cycleTheme(-1)
                 return nil
@@ -214,8 +179,8 @@ struct VisualizerMenu: View {
                 Button((current ? "✓ " : "") + m.label) { visualizer.setMode(m) }
             }
             Divider()
-            Button((model.settings.visualizerWindowFloats ? "✓ " : "") + "Fenster immer im Vordergrund") {
-                model.settings.visualizerWindowFloats.toggle()
+            Button("Fenstergröße und -lage zurücksetzen") {
+                visualizer.savePanel(VisualizerPanelFrame())
             }
         }
         Button(visualizer.isOn && visualizer.presentedMode == .fullscreen ? "Visualizer-Vollbild beenden" : "Visualizer im Vollbild") {
