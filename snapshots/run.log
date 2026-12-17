@@ -1,0 +1,144 @@
+[Snapshot] ▸ 01-bibliothek hell
+[Snapshot] 01-bibliothek hell: Aufbau+Warten 2208 ms, Hauptthread-Verzögerung Ø 45.6 ms, max 367.3 ms, Hauptthread belegt 55 %
+[Snapshot] ▸ 01-bibliothek dunkel
+[Snapshot] 01-bibliothek dunkel: Aufbau+Warten 2257 ms, Hauptthread-Verzögerung Ø 7.2 ms, max 18.7 ms, Hauptthread belegt 10 %
+[Snapshot] ▸ 03-alben hell
+[Snapshot] 03-alben hell: Aufbau+Warten 2220 ms, Hauptthread-Verzögerung Ø 6.0 ms, max 15.8 ms, Hauptthread belegt 7 %
+[Snapshot] ▸ 03-alben dunkel
+[Snapshot] 03-alben dunkel: Aufbau+Warten 2296 ms, Hauptthread-Verzögerung Ø 46.3 ms, max 72.8 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 03-album-detail hell
+[Snapshot] 03-album-detail hell: Aufbau+Warten 2250 ms, Hauptthread-Verzögerung Ø 49.0 ms, max 77.8 ms, Hauptthread belegt 2 %
+[Snapshot] ▸ 03-album-detail dunkel
+[Snapshot] 03-album-detail dunkel: Aufbau+Warten 2257 ms, Hauptthread-Verzögerung Ø 54.6 ms, max 75.4 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 03-album-detail-klein hell
+[Snapshot] 03-album-detail-klein hell: Aufbau+Warten 2257 ms, Hauptthread-Verzögerung Ø 55.9 ms, max 79.1 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 03-album-detail-klein dunkel
+[Snapshot] 03-album-detail-klein dunkel: Aufbau+Warten 2215 ms, Hauptthread-Verzögerung Ø 52.5 ms, max 75.1 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 10-vinyl hell
+[Snapshot] 10-vinyl hell: Aufbau+Warten 2271 ms, Hauptthread-Verzögerung Ø 58.3 ms, max 87.4 ms, Hauptthread belegt 62 %
+[Snapshot] ▸ 10-vinyl dunkel
+[Snapshot] 10-vinyl dunkel: Aufbau+Warten 2247 ms, Hauptthread-Verzögerung Ø 38.1 ms, max 82.8 ms, Hauptthread belegt 8 %
+[Snapshot] ▸ 10-vinyl-klein hell
+[Snapshot] 10-vinyl-klein hell: Aufbau+Warten 2258 ms, Hauptthread-Verzögerung Ø 58.1 ms, max 79.7 ms, Hauptthread belegt 8 %
+[Snapshot] ▸ 10-vinyl-klein dunkel
+[Snapshot] 10-vinyl-klein dunkel: Aufbau+Warten 2208 ms, Hauptthread-Verzögerung Ø 46.4 ms, max 73.8 ms, Hauptthread belegt 6 %
+[Snapshot] ▸ 12-kassette hell
+[Snapshot] 12-kassette hell: Aufbau+Warten 2222 ms, Hauptthread-Verzögerung Ø 34.1 ms, max 73.4 ms, Hauptthread belegt 16 %
+[Snapshot] ▸ 12-kassette dunkel
+[Snapshot] 12-kassette dunkel: Aufbau+Warten 2271 ms, Hauptthread-Verzögerung Ø 44.4 ms, max 80.1 ms, Hauptthread belegt 14 %
+[Snapshot] ▸ 13-equalizer hell
+[Snapshot] 13-equalizer hell: Aufbau+Warten 2260 ms, Hauptthread-Verzögerung Ø 39.3 ms, max 75.4 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 13-equalizer dunkel
+[Snapshot] 13-equalizer dunkel: Aufbau+Warten 2300 ms, Hauptthread-Verzögerung Ø 51.5 ms, max 73.9 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 14-metadaten hell
+[Snapshot] 14-metadaten hell: Aufbau+Warten 2247 ms, Hauptthread-Verzögerung Ø 53.2 ms, max 125.7 ms, Hauptthread belegt 3 %
+[Snapshot] ▸ 14-metadaten dunkel
+[Snapshot] 14-metadaten dunkel: Aufbau+Warten 2238 ms, Hauptthread-Verzögerung Ø 36.8 ms, max 76.7 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 14-metadaten-mehrfach hell
+[Snapshot] 14-metadaten-mehrfach hell: Aufbau+Warten 2250 ms, Hauptthread-Verzögerung Ø 55.6 ms, max 80.1 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 14-metadaten-mehrfach dunkel
+[Snapshot] 14-metadaten-mehrfach dunkel: Aufbau+Warten 2268 ms, Hauptthread-Verzögerung Ø 50.4 ms, max 73.8 ms, Hauptthread belegt 1 %
+[Snapshot] ▸ 17-einstellungen hell
+[Snapshot] 17-einstellungen hell: Aufbau+Warten 2211 ms, Hauptthread-Verzögerung Ø 42.4 ms, max 76.1 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 17-einstellungen dunkel
+[Snapshot] 17-einstellungen dunkel: Aufbau+Warten 2262 ms, Hauptthread-Verzögerung Ø 35.3 ms, max 73.7 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 21-alben-kompakt hell
+[Snapshot] 21-alben-kompakt hell: Aufbau+Warten 2298 ms, Hauptthread-Verzögerung Ø 51.5 ms, max 75.3 ms, Hauptthread belegt 21 %
+[Snapshot] ▸ 21-alben-kompakt dunkel
+[Snapshot] 21-alben-kompakt dunkel: Aufbau+Warten 2294 ms, Hauptthread-Verzögerung Ø 52.3 ms, max 76.3 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 21-alben-detailliste hell
+[Snapshot] 21-alben-detailliste hell: Aufbau+Warten 2253 ms, Hauptthread-Verzögerung Ø 52.8 ms, max 77.9 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 21-alben-detailliste dunkel
+[Snapshot] 21-alben-detailliste dunkel: Aufbau+Warten 2225 ms, Hauptthread-Verzögerung Ø 39.8 ms, max 75.5 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 21-alben-coverflow hell
+[Snapshot] 21-alben-coverflow hell: Aufbau+Warten 2211 ms, Hauptthread-Verzögerung Ø 41.0 ms, max 77.8 ms, Hauptthread belegt 5 %
+[Snapshot] ▸ 21-alben-coverflow dunkel
+[Snapshot] 21-alben-coverflow dunkel: Aufbau+Warten 2208 ms, Hauptthread-Verzögerung Ø 40.4 ms, max 77.8 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 21-alben-coverflow-klein hell
+[Snapshot] 21-alben-coverflow-klein hell: Aufbau+Warten 2211 ms, Hauptthread-Verzögerung Ø 40.0 ms, max 78.6 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 21-alben-coverflow-klein dunkel
+[Snapshot] 21-alben-coverflow-klein dunkel: Aufbau+Warten 2256 ms, Hauptthread-Verzögerung Ø 47.1 ms, max 80.5 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 30-modern-glass hell
+[Snapshot] 30-modern-glass hell: Aufbau+Warten 2240 ms, Hauptthread-Verzögerung Ø 100.4 ms, max 266.4 ms, Hauptthread belegt 65 %
+[Snapshot] ▸ 30-modern-glass dunkel
+[Snapshot] 30-modern-glass dunkel: Aufbau+Warten 2217 ms, Hauptthread-Verzögerung Ø 66.6 ms, max 210.0 ms, Hauptthread belegt 26 %
+[Snapshot] ▸ 30-modern-glass-klein hell
+[Snapshot] 30-modern-glass-klein hell: Aufbau+Warten 2260 ms, Hauptthread-Verzögerung Ø 54.9 ms, max 200.1 ms, Hauptthread belegt 24 %
+[Snapshot] ▸ 30-modern-glass-klein dunkel
+[Snapshot] 30-modern-glass-klein dunkel: Aufbau+Warten 2219 ms, Hauptthread-Verzögerung Ø 49.3 ms, max 262.2 ms, Hauptthread belegt 1 %
+[Snapshot] ▸ 31-aurora hell
+[Snapshot] 31-aurora hell: Aufbau+Warten 2282 ms, Hauptthread-Verzögerung Ø 60.8 ms, max 150.1 ms, Hauptthread belegt 34 %
+[Snapshot] ▸ 31-aurora dunkel
+[Snapshot] 31-aurora dunkel: Aufbau+Warten 2253 ms, Hauptthread-Verzögerung Ø 39.8 ms, max 148.4 ms, Hauptthread belegt 24 %
+[Snapshot] ▸ 32-studio-reel hell
+[Snapshot] 32-studio-reel hell: Aufbau+Warten 2204 ms, Hauptthread-Verzögerung Ø 46.2 ms, max 82.3 ms, Hauptthread belegt 36 %
+[Snapshot] ▸ 32-studio-reel dunkel
+[Snapshot] 32-studio-reel dunkel: Aufbau+Warten 2223 ms, Hauptthread-Verzögerung Ø 24.3 ms, max 64.9 ms, Hauptthread belegt 5 %
+[Snapshot] ▸ 34-mini-gross hell
+[Snapshot] 34-mini-gross hell: Aufbau+Warten 2316 ms, Hauptthread-Verzögerung Ø 44.6 ms, max 76.4 ms, Hauptthread belegt 19 %
+[Snapshot] ▸ 34-mini-gross dunkel
+[Snapshot] 34-mini-gross dunkel: Aufbau+Warten 2246 ms, Hauptthread-Verzögerung Ø 24.8 ms, max 83.3 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 40-einstellungen-equalizer hell
+[Snapshot] 40-einstellungen-equalizer hell: Aufbau+Warten 2222 ms, Hauptthread-Verzögerung Ø 31.4 ms, max 82.7 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 40-einstellungen-equalizer dunkel
+[Snapshot] 40-einstellungen-equalizer dunkel: Aufbau+Warten 2307 ms, Hauptthread-Verzögerung Ø 41.4 ms, max 68.9 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 35-popover-tonhoehe hell
+[Snapshot] 35-popover-tonhoehe hell: Aufbau+Warten 2232 ms, Hauptthread-Verzögerung Ø 38.3 ms, max 76.0 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 35-popover-tonhoehe dunkel
+[Snapshot] 35-popover-tonhoehe dunkel: Aufbau+Warten 2281 ms, Hauptthread-Verzögerung Ø 24.9 ms, max 75.5 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 13-equalizer-eigene hell
+[Snapshot] 13-equalizer-eigene hell: Aufbau+Warten 2315 ms, Hauptthread-Verzögerung Ø 31.4 ms, max 80.4 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 13-equalizer-eigene dunkel
+[Snapshot] 13-equalizer-eigene dunkel: Aufbau+Warten 2239 ms, Hauptthread-Verzögerung Ø 23.5 ms, max 73.8 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 26-titel-raster-gescrollt hell
+[Snapshot] 26-titel-raster-gescrollt hell: Aufbau+Warten 2284 ms, Hauptthread-Verzögerung Ø 25.2 ms, max 77.1 ms, Hauptthread belegt 8 %
+[Snapshot] ▸ 26-titel-raster-gescrollt dunkel
+[Snapshot] 26-titel-raster-gescrollt dunkel: Aufbau+Warten 2262 ms, Hauptthread-Verzögerung Ø 45.4 ms, max 82.9 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 27-auswahl-alben hell
+[Snapshot] 27-auswahl-alben hell: Aufbau+Warten 2249 ms, Hauptthread-Verzögerung Ø 48.6 ms, max 81.4 ms, Hauptthread belegt 5 %
+[Snapshot] ▸ 27-auswahl-alben dunkel
+[Snapshot] 27-auswahl-alben dunkel: Aufbau+Warten 2293 ms, Hauptthread-Verzögerung Ø 43.7 ms, max 79.7 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 28-loeschen-album hell
+[Snapshot] 28-loeschen-album hell: Aufbau+Warten 2220 ms, Hauptthread-Verzögerung Ø 35.9 ms, max 84.5 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 28-loeschen-album dunkel
+[Snapshot] 28-loeschen-album dunkel: Aufbau+Warten 2224 ms, Hauptthread-Verzögerung Ø 45.1 ms, max 79.0 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 50-mini-sehr-gross hell
+[Snapshot] 50-mini-sehr-gross hell: Aufbau+Warten 2222 ms, Hauptthread-Verzögerung Ø 45.6 ms, max 84.8 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 50-mini-sehr-gross dunkel
+[Snapshot] 50-mini-sehr-gross dunkel: Aufbau+Warten 2214 ms, Hauptthread-Verzögerung Ø 45.0 ms, max 82.3 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 50-mini-sehr-gross-schmal hell
+[Snapshot] 50-mini-sehr-gross-schmal hell: Aufbau+Warten 2206 ms, Hauptthread-Verzögerung Ø 35.2 ms, max 81.8 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 50-mini-sehr-gross-schmal dunkel
+[Snapshot] 50-mini-sehr-gross-schmal dunkel: Aufbau+Warten 2248 ms, Hauptthread-Verzögerung Ø 25.9 ms, max 85.9 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 50-mini-riesig hell
+[Snapshot] 50-mini-riesig hell: Aufbau+Warten 2214 ms, Hauptthread-Verzögerung Ø 42.3 ms, max 76.7 ms, Hauptthread belegt 2 %
+[Snapshot] ▸ 50-mini-riesig dunkel
+[Snapshot] 50-mini-riesig dunkel: Aufbau+Warten 2204 ms, Hauptthread-Verzögerung Ø 63.0 ms, max 83.3 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 50-mini-riesig-schmal hell
+[Snapshot] 50-mini-riesig-schmal hell: Aufbau+Warten 2226 ms, Hauptthread-Verzögerung Ø 37.4 ms, max 82.1 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 50-mini-riesig-schmal dunkel
+[Snapshot] 50-mini-riesig-schmal dunkel: Aufbau+Warten 2241 ms, Hauptthread-Verzögerung Ø 42.8 ms, max 76.0 ms, Hauptthread belegt 0 %
+[Snapshot] ▸ 51-hintergrund-blau-modern-glass hell
+[Snapshot] 51-hintergrund-blau-modern-glass hell: Aufbau+Warten 2293 ms, Hauptthread-Verzögerung Ø 97.0 ms, max 215.8 ms, Hauptthread belegt 49 %
+[Snapshot] ▸ 51-hintergrund-blau-modern-glass dunkel
+[Snapshot] 51-hintergrund-blau-modern-glass dunkel: Aufbau+Warten 2374 ms, Hauptthread-Verzögerung Ø 80.2 ms, max 156.1 ms, Hauptthread belegt 13 %
+[Snapshot] ▸ 52-player-formatzeile hell
+[Snapshot] 52-player-formatzeile hell: Aufbau+Warten 2257 ms, Hauptthread-Verzögerung Ø 119.5 ms, max 156.8 ms, Hauptthread belegt 15 %
+[Snapshot] ▸ 52-player-formatzeile dunkel
+[Snapshot] 52-player-formatzeile dunkel: Aufbau+Warten 2228 ms, Hauptthread-Verzögerung Ø 69.5 ms, max 150.1 ms, Hauptthread belegt 2 %
+[Snapshot] ▸ 52-player-formatzeile-hochkant hell
+[Snapshot] 52-player-formatzeile-hochkant hell: Aufbau+Warten 2266 ms, Hauptthread-Verzögerung Ø 130.1 ms, max 499.8 ms, Hauptthread belegt 9 %
+[Snapshot] ▸ 52-player-formatzeile-hochkant dunkel
+[Snapshot] 52-player-formatzeile-hochkant dunkel: Aufbau+Warten 2276 ms, Hauptthread-Verzögerung Ø 152.3 ms, max 450.5 ms, Hauptthread belegt 23 %
+[Snapshot] ▸ 52-player-balken-cd hell
+[Snapshot] 52-player-balken-cd hell: Aufbau+Warten 2268 ms, Hauptthread-Verzögerung Ø 85.2 ms, max 150.2 ms, Hauptthread belegt 42 %
+[Snapshot] ▸ 52-player-balken-cd dunkel
+[Snapshot] 52-player-balken-cd dunkel: Aufbau+Warten 2212 ms, Hauptthread-Verzögerung Ø 80.3 ms, max 149.9 ms, Hauptthread belegt 51 %
+[Snapshot] ▸ 52-player-balken-cd-klein hell
+[Snapshot] 52-player-balken-cd-klein hell: Aufbau+Warten 2278 ms, Hauptthread-Verzögerung Ø 88.6 ms, max 148.7 ms, Hauptthread belegt 40 %
+[Snapshot] ▸ 52-player-balken-cd-klein dunkel
+[Snapshot] 52-player-balken-cd-klein dunkel: Aufbau+Warten 2271 ms, Hauptthread-Verzögerung Ø 75.4 ms, max 148.7 ms, Hauptthread belegt 37 %
+[Snapshot] ▸ 53-equalizer-fenster-pop hell
+[Snapshot] 53-equalizer-fenster-pop hell: Aufbau+Warten 2257 ms, Hauptthread-Verzögerung Ø 84.1 ms, max 149.9 ms, Hauptthread belegt 29 %
+[Snapshot] ▸ 53-equalizer-fenster-pop dunkel
+[Snapshot] 53-equalizer-fenster-pop dunkel: Aufbau+Warten 2225 ms, Hauptthread-Verzögerung Ø 64.0 ms, max 153.2 ms, Hauptthread belegt 18 %
