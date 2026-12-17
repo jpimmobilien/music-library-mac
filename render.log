@@ -1,0 +1,40 @@
+[Visualizer] Gerät: Apple Paravirtual device · Apple-GPU false
+[Visualizer] Shader übersetzt in 1.75 s
+[Visualizer] Song analysiert: 3360 Bilder in 13.8 s
+    2.0 s ruhig Bass 0.47/0.48 Mitten 0.47/0.45 Höhen 0.00/0.00 Impuls 0.01 Szene 0.00 Energie langsam 0.13
+    6.0 s ruhig Bass 0.50/0.48 Mitten 0.45/0.42 Höhen 0.00/0.00 Impuls 0.00 Szene 0.00 Energie langsam 0.25
+   10.0 s Aufbau Bass 0.49/0.48 Mitten 0.46/0.43 Höhen 0.00/0.00 Impuls 0.00 Szene 0.00 Energie langsam 0.29
+   14.0 s Aufbau Bass 0.67/0.65 Mitten 0.43/0.39 Höhen 0.21/0.07 Impuls 0.42 Szene 0.97 Energie langsam 0.41
+   18.0 s Drop Bass 0.75/0.81 Mitten 0.29/0.27 Höhen 0.21/0.16 Impuls 0.57 Szene 1.00 Energie langsam 0.41
+   22.0 s Drop Bass 0.73/0.65 Mitten 0.29/0.24 Höhen 0.26/0.12 Impuls 0.56 Szene 1.00 Energie langsam 0.40
+   26.0 s Drop Bass 0.70/0.67 Mitten 0.30/0.24 Höhen 0.21/0.13 Impuls 0.28 Szene 1.00 Energie langsam 0.40
+   30.0 s Drop Bass 0.61/0.49 Mitten 0.26/0.22 Höhen 0.11/0.03 Impuls 0.26 Szene 1.00 Energie langsam 0.40
+   34.0 s Breakdown Bass 0.76/0.78 Mitten 0.29/0.26 Höhen 0.16/0.10 Impuls 0.53 Szene 1.00 Energie langsam 0.40
+   38.0 s Breakdown Bass 0.51/0.49 Mitten 0.48/0.47 Höhen 0.22/0.29 Impuls 0.00 Szene 1.00 Energie langsam 0.39
+   42.0 s Drop 2 Bass 0.50/0.48 Mitten 0.50/0.48 Höhen 0.24/0.14 Impuls 0.03 Szene 1.00 Energie langsam 0.41
+   46.0 s Drop 2 Bass 0.67/0.76 Mitten 0.33/0.40 Höhen 0.35/0.50 Impuls 0.28 Szene 1.97 Energie langsam 0.43
+   50.0 s Drop 2 Bass 0.76/0.77 Mitten 0.37/0.36 Höhen 0.41/0.37 Impuls 0.50 Szene 2.00 Energie langsam 0.44
+   54.0 s Drop 2 Bass 0.71/0.67 Mitten 0.31/0.32 Höhen 0.27/0.24 Impuls 0.40 Szene 2.00 Energie langsam 0.43
+[Visualizer] Spectrum Glass: 3360 Bilder in 9.9 s · Helligkeit 28–52 · Streuung 29–61 · Bewegung je 0,1 s im Drop 9.7 (min 8.2) · ruhig Helligkeit 31
+[Visualizer] Spectrum Glass hell: Helligkeit 224 · Streuung 23
+[Visualizer] GPU Spectrum Glass: 1920×1080 19.19 ms · 1280×720 8.25 ms
+[Visualizer] Liquid Waves: 3360 Bilder in 15.1 s · Helligkeit 16–56 · Streuung 24–49 · Bewegung je 0,1 s im Drop 11.9 (min 10.6) · ruhig Helligkeit 41
+[Visualizer] Liquid Waves hell: Helligkeit 215 · Streuung 28
+[Visualizer] GPU Liquid Waves: 1920×1080 19.98 ms · 1280×720 10.34 ms
+[Visualizer] Neon Pulse: 3360 Bilder in 19.2 s · Helligkeit 5–45 · Streuung 11–59 · Bewegung je 0,1 s im Drop 11.7 (min 10.1) · ruhig Helligkeit 5
+[Visualizer] GPU Neon Pulse: 1920×1080 28.32 ms · 1280×720 11.54 ms
+[Visualizer] Orbital Sound: 3360 Bilder in 17.4 s · Helligkeit 19–31 · Streuung 25–36 · Bewegung je 0,1 s im Drop 4.3 (min 3.4) · ruhig Helligkeit 20
+[Visualizer] GPU Orbital Sound: 1920×1080 30.76 ms · 1280×720 12.39 ms
+[Visualizer] Prism Dimension: 3360 Bilder in 17.1 s · Helligkeit 18–35 · Streuung 25–41 · Bewegung je 0,1 s im Drop 7.2 (min 5.4) · ruhig Helligkeit 35
+[Visualizer] GPU Prism Dimension: 1920×1080 26.90 ms · 1280×720 12.77 ms
+[Visualizer] Unterschied Spectrum Glass ↔ Liquid Waves: 36.9
+[Visualizer] Unterschied Spectrum Glass ↔ Neon Pulse: 30.5
+[Visualizer] Unterschied Spectrum Glass ↔ Orbital Sound: 29.7
+[Visualizer] Unterschied Spectrum Glass ↔ Prism Dimension: 33.9
+[Visualizer] Unterschied Liquid Waves ↔ Neon Pulse: 37.1
+[Visualizer] Unterschied Liquid Waves ↔ Orbital Sound: 30.3
+[Visualizer] Unterschied Liquid Waves ↔ Prism Dimension: 33.4
+[Visualizer] Unterschied Neon Pulse ↔ Orbital Sound: 24.9
+[Visualizer] Unterschied Neon Pulse ↔ Prism Dimension: 32.6
+[Visualizer] Unterschied Orbital Sound ↔ Prism Dimension: 25.5
+[Visualizer] fertig
