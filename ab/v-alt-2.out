@@ -1,0 +1,74 @@
+▸ Messlauf mit 10000 Titeln → /Users/runner/work/music-library-mac/music-library-mac/out/ab/v-alt-2 (Rechner arm64, App-Architektur nativ)
+Music Library – Messlauf mit 10000 Titeln
+Version 26.7.3 (Build 25G342) · arm64 · Apple M1 (Virtual)
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 285.4    285.4    285.4
+Alle Listen berechnen (Hintergrund)                          609.6    609.6    609.6
+Suche berechnen (Hintergrund)                                442.5    487.7    487.7
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                 518.3    518.3    518.3
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       1.7      2.1      2.1
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                11.0     12.7     12.7
+Bearbeiten 60 s: Equalizer + Begrenzer                       496.2    496.2    496.2
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                          737.7    737.7    737.7
+Bearbeiten 60 s: Auto-Tune                                   507.4    507.4    507.4
+Bearbeiten 60 s: Lautheit messen                              80.3     80.3     80.3
+Bereich wechseln                                             403.6    937.0    937.0
+Titel: Ansicht „Raster“ öffnen                               128.9    128.9    128.9
+Titel · Raster: Scrollschritt                                 59.8    116.4    151.0
+Titel: Ansicht „Kompaktes Raster“ öffnen                     852.4    852.4    852.4
+Titel · Kompaktes Raster: Scrollschritt                      144.0    248.1    272.3
+Titel: Ansicht „Liste“ öffnen                                299.0    299.0    299.0
+Titel · Liste: Scrollschritt                                  53.7     87.2    127.3
+Titel: Ansicht „Detailliste“ öffnen                          496.3    496.3    496.3
+Titel · Detailliste: Scrollschritt                            44.4     54.8     73.9
+Alben: Ansicht „Raster“ öffnen                                 0.4      0.4      0.4
+Alben · Raster: Scrollschritt                                 57.0    125.7    195.0
+Alben: Ansicht „Kompaktes Raster“ öffnen                     466.8    466.8    466.8
+Alben · Kompaktes Raster: Scrollschritt                      103.7    186.5    212.3
+Alben: Ansicht „Liste“ öffnen                                751.7    751.7    751.7
+Alben · Liste: Scrollschritt                                  95.4    161.4    184.3
+Alben: Ansicht „Detailliste“ öffnen                          348.0    348.0    348.0
+Alben · Detailliste: Scrollschritt                            43.4     60.9     83.0
+Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Titel · Liste · Hinzugefügt: Scrollschritt                    44.2     67.8     94.9
+Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Titel · Raster · Hinzugefügt: Scrollschritt                   58.1     95.4    143.8
+Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Alben · Raster · Hinzugefügt: Scrollschritt                   59.2     93.7    102.5
+Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Alben · Liste · Hinzugefügt: Scrollschritt                   111.9    148.3    183.6
+Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [p     0.0      0.0      0.0
+Alben · Detailliste · Hinzugefügt: Scrollschritt              66.6     86.8    137.0
+Scrollposition: Album öffnen und zurück – Abweichung [pt]      0.0      0.0      0.0
+Scrollposition: Titel → Album öffnen → zurück – Abweichung     0.0      0.0      0.0
+Scrollposition nach Fenstergröße: Abstand oberster Eintrag     0.0      0.0      0.0
+Suche tippen (je Taste, Hauptthread)                          13.0     50.9     50.9
+Suche: Ergebnis sichtbar nach letzter Taste                  111.6    111.6    111.6
+Suche: Ergebnis zeichnen (Hauptthread)                         0.1      0.1      0.1
+Player öffnen/schließen (alle Designs)                       220.8    635.8    635.8
+Leerlauf mit Wiedergabe: Verspätung je Bild                   82.4    132.1    132.9
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               21.5     21.5     21.5
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      21.9     21.9     21.9
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           25.2     25.2     25.2
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  25.7     25.7     25.7
+Visualizer einschalten (erweitert)                           242.1    242.1    242.1
+Visualizer Spectrum Glass (erweitert): Hauptthread belegt     28.4     28.4     28.4
+Visualizer Spectrum Glass (erweitert): Prozess-CPU [%]        32.5     32.5     32.5
+Visualizer Spectrum Glass (erweitert): GPU je Bild [ms]        4.1      4.1      4.1
+Visualizer Liquid Waves (erweitert): Hauptthread belegt [%    21.8     21.8     21.8
+Visualizer Liquid Waves (erweitert): Prozess-CPU [%]          26.1     26.1     26.1
+Visualizer Liquid Waves (erweitert): GPU je Bild [ms]          4.1      4.1      4.1
+Visualizer Neon Pulse (erweitert): Hauptthread belegt [%]     23.5     23.5     23.5
+Visualizer Neon Pulse (erweitert): Prozess-CPU [%]            27.2     27.2     27.2
+Visualizer Neon Pulse (erweitert): GPU je Bild [ms]            2.8      2.8      2.8
+Visualizer Orbital Sound (erweitert): Hauptthread belegt [    20.8     20.8     20.8
+Visualizer Orbital Sound (erweitert): Prozess-CPU [%]         24.5     24.5     24.5
+Visualizer Orbital Sound (erweitert): GPU je Bild [ms]         2.8      2.8      2.8
+Visualizer Aurora Flow (erweitert): Hauptthread belegt [%]    20.9     20.9     20.9
+Visualizer Aurora Flow (erweitert): Prozess-CPU [%]           25.4     25.4     25.4
+Visualizer Aurora Flow (erweitert): GPU je Bild [ms]           4.6      4.6      4.6
+Visualizer ausschalten                                        14.6     14.6     14.6
+Nach dem Ausschalten: Prozess-CPU [%]                         21.2     21.2     21.2
+✓ Messlauf abgeschlossen

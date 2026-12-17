@@ -1,0 +1,73 @@
+Music Library – Messlauf mit 10000 Titeln
+Version 26.7.3 (Build 25G342) · arm64 · Apple M1 (Virtual)
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 233.2    233.2    233.2
+Alle Listen berechnen (Hintergrund)                          584.0    584.0    584.0
+Suche berechnen (Hintergrund)                                453.0    538.1    538.1
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                 463.1    463.1    463.1
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       2.1      3.5      3.5
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                11.6     12.5     12.5
+Bearbeiten 60 s: Equalizer + Begrenzer                       441.3    441.3    441.3
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                          774.8    774.8    774.8
+Bearbeiten 60 s: Auto-Tune                                   612.8    612.8    612.8
+Bearbeiten 60 s: Lautheit messen                              94.1     94.1     94.1
+Bereich wechseln                                             500.0   1547.7   1547.7
+Titel: Ansicht „Raster“ öffnen                               135.6    135.6    135.6
+Titel · Raster: Scrollschritt                                 62.4    107.6    157.1
+Titel: Ansicht „Kompaktes Raster“ öffnen                     767.9    767.9    767.9
+Titel · Kompaktes Raster: Scrollschritt                      157.0    267.8    308.0
+Titel: Ansicht „Liste“ öffnen                                378.2    378.2    378.2
+Titel · Liste: Scrollschritt                                  62.8    108.4    130.6
+Titel: Ansicht „Detailliste“ öffnen                          394.1    394.1    394.1
+Titel · Detailliste: Scrollschritt                            48.1     59.3     67.1
+Alben: Ansicht „Raster“ öffnen                                 0.3      0.3      0.3
+Alben · Raster: Scrollschritt                                 59.0    105.4    134.2
+Alben: Ansicht „Kompaktes Raster“ öffnen                     570.1    570.1    570.1
+Alben · Kompaktes Raster: Scrollschritt                      112.3    193.5    216.0
+Alben: Ansicht „Liste“ öffnen                                917.2    917.2    917.2
+Alben · Liste: Scrollschritt                                 113.8    235.1    280.2
+Alben: Ansicht „Detailliste“ öffnen                          474.8    474.8    474.8
+Alben · Detailliste: Scrollschritt                            56.5     70.3     75.4
+Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Titel · Liste · Hinzugefügt: Scrollschritt                    63.2    104.0    115.7
+Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Titel · Raster · Hinzugefügt: Scrollschritt                   69.0    134.6    138.9
+Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Alben · Raster · Hinzugefügt: Scrollschritt                   56.2    104.7    142.3
+Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Alben · Liste · Hinzugefügt: Scrollschritt                   124.7    175.2    249.1
+Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [p     0.0      0.0      0.0
+Alben · Detailliste · Hinzugefügt: Scrollschritt              80.1    110.5    134.4
+Scrollposition: Album öffnen und zurück – Abweichung [pt]      0.0      0.0      0.0
+Scrollposition: Titel → Album öffnen → zurück – Abweichung     0.0      0.0      0.0
+Scrollposition nach Fenstergröße: Abstand oberster Eintrag     2.0      2.0      2.0
+Suche tippen (je Taste, Hauptthread)                          30.2     72.5     72.5
+Suche: Ergebnis sichtbar nach letzter Taste                  871.5    871.5    871.5
+Suche: Ergebnis zeichnen (Hauptthread)                         0.1      0.1      0.1
+Player öffnen/schließen (alle Designs)                       247.7    494.6    494.6
+Leerlauf mit Wiedergabe: Verspätung je Bild                   77.8    131.4    132.5
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]               22.4     22.4     22.4
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                      22.9     22.9     22.9
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]           30.5     30.5     30.5
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                  31.0     31.0     31.0
+Visualizer einschalten (Fenster)                             335.2    335.2    335.2
+Visualizer Spectrum Glass (großes Fenster): Hauptthread be    29.1     29.1     29.1
+Visualizer Spectrum Glass (großes Fenster): Prozess-CPU [%    33.9     33.9     33.9
+Visualizer Spectrum Glass (großes Fenster): GPU je Bild [m     7.4      7.4      7.4
+Visualizer Liquid Waves (großes Fenster): Hauptthread bele    27.9     27.9     27.9
+Visualizer Liquid Waves (großes Fenster): Prozess-CPU [%]     32.6     32.6     32.6
+Visualizer Liquid Waves (großes Fenster): GPU je Bild [ms]     6.6      6.6      6.6
+Visualizer Neon Pulse (großes Fenster): Hauptthread belegt    25.2     25.2     25.2
+Visualizer Neon Pulse (großes Fenster): Prozess-CPU [%]       30.7     30.7     30.7
+Visualizer Neon Pulse (großes Fenster): GPU je Bild [ms]       8.0      8.0      8.0
+Visualizer Orbital Sound (großes Fenster): Hauptthread bel    25.2     25.2     25.2
+Visualizer Orbital Sound (großes Fenster): Prozess-CPU [%]    30.4     30.4     30.4
+Visualizer Orbital Sound (großes Fenster): GPU je Bild [ms     6.7      6.7      6.7
+Visualizer Prism Dimension (großes Fenster): Hauptthread b    30.0     30.0     30.0
+Visualizer Prism Dimension (großes Fenster): Prozess-CPU [    34.8     34.8     34.8
+Visualizer Prism Dimension (großes Fenster): GPU je Bild [     9.1      9.1      9.1
+Visualizer Prism Dimension (Standardfenster): Prozess-CPU     31.4     31.4     31.4
+Visualizer ausschalten                                        14.2     14.2     14.2
+Nach dem Ausschalten: Prozess-CPU [%]                         22.6     22.6     22.6
