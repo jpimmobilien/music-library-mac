@@ -5,6 +5,8 @@ import MLStudio
 
 // Audio Studio 2.8 – Mehrfach-Schnitt: beliebig viele Bereiche entfernen oder behalten, Schnittpunkte setzen und
 // verschieben, Rückgängig/Wiederherstellen, Entwürfe (Abbruch und Wiederaufnahme), Vorhören des Ergebnisses.
+// 2.8.1: Nach zwei neuen Schnittpunkten fragt das Studio, ob der Bereich dazwischen markiert werden soll; die
+// Markierung folgt danach ihren Schnittpunkten, und Ränder von Markierungen lassen sich direkt ziehen.
 // Gilt gleichermaßen für „Hinzufügen“ und das Studio (Schneiden und Bearbeiten), die dieselbe Karte nutzen.
 
 /// Zustand des Schnitts für Rückgängig/Wiederherstellen.
@@ -109,6 +111,7 @@ extension StudioModel {
     }
 
     private func restoreCutState(_ s: StudioCutState) {
+        forgetCutPair()
         selection = s.selection
         exportWholeFile = s.whole
         removedRanges = s.removed
@@ -225,6 +228,7 @@ extension StudioModel {
 
     /// Gesamten Schnitt zurücksetzen: ganze Datei, keine entfernten Bereiche, keine Schnittpunkte.
     func resetCuts() {
+        forgetCutPair()
         applyCutChange {
             self.selection = TrimRange(start: 0, end: self.duration)
             self.exportWholeFile = true
@@ -242,6 +246,7 @@ extension StudioModel {
     }
 
     /// Schnitt an `t` setzen (nur innerhalb von Anfang…Ende, nicht in entfernten Bereichen, nicht doppelt).
+    /// 2.8.1: Sind zwei neue Schnittpunkte gesetzt, fragt das Studio, ob der Bereich dazwischen markiert werden soll.
     func addCutMarker(at t: Double) {
         var c = cutList
         guard c.addMarker(at: t) else {
@@ -249,17 +254,102 @@ extension StudioModel {
             return
         }
         applyCutChange { self.cutMarkers.append(t) }
+        noteFreshCutMarker(t)
     }
 
     func removeCutMarker(near t: Double, tolerance: Double) {
         guard let i = cutMarkers.indices.min(by: { abs(cutMarkers[$0] - t) < abs(cutMarkers[$1] - t) }),
               abs(cutMarkers[i] - t) <= tolerance else { return }
+        let removed = cutMarkers[i]
         applyCutChange { self.cutMarkers.remove(at: i) }
+        freshCutMarkers.removeAll { abs($0 - removed) < 0.0005 }
+        if let p = cutPairPrompt, abs(p.start - removed) < 0.0005 || abs(p.end - removed) < 0.0005 { cutPairPrompt = nil }
     }
 
+    /// Schnittpunkt verschieben. Markierungen, deren Rand auf dem Schnittpunkt liegt, gehen mit – so bleiben beide
+    /// Schnittpunkte eigenständige, verschiebbare Grenzen der Auswahl.
     func moveCutMarker(from old: Double, to new: Double) {
         guard let i = cutMarkers.indices.min(by: { abs(cutMarkers[$0] - old) < abs(cutMarkers[$1] - old) }) else { return }
-        applyCutChange { self.cutMarkers[i] = min(max(0, new), self.duration) }
+        let from = cutMarkers[i]
+        let to = min(max(0, new), duration)
+        applyCutChange { self.cutMarkers[i] = to }
+        guard cutMarkers.contains(where: { abs($0 - to) < 0.0005 }) else {
+            // Schnittpunkt ist weggefallen (auf eine Kante oder in einen entfernten Bereich gezogen)
+            freshCutMarkers.removeAll { abs($0 - from) < 0.0005 }
+            return
+        }
+        marks = Self.movingEdges(of: marks, from: from, to: to)
+        normalizeCutEdits()
+        freshCutMarkers = freshCutMarkers.map { abs($0 - from) < 0.0005 ? to : $0 }
+        if let p = cutPairPrompt {
+            cutPairPrompt = Self.movingEdges(of: [p], from: from, to: to).first
+        }
+    }
+
+    /// Ränder, die auf `from` liegen, nach `to` verschieben (Bereiche bleiben geordnet).
+    nonisolated static func movingEdges(of ranges: [TrimRange], from: Double, to: Double) -> [TrimRange] {
+        ranges.map { r in
+            let a = abs(r.start - from) < 0.0005 ? to : r.start
+            let b = abs(r.end - from) < 0.0005 ? to : r.end
+            return TrimRange(start: min(a, b), end: max(a, b))
+        }
+    }
+
+    /// Liegen beide Ränder einer Markierung auf Schnittpunkten (Auswahl aus der Abfrage)?
+    func isMarkBetweenCutMarkers(_ m: TrimRange) -> Bool {
+        cutMarkers.contains { abs($0 - m.start) < 0.0005 } && cutMarkers.contains { abs($0 - m.end) < 0.0005 }
+    }
+
+    /// Markierung `index` auf neue Grenzen setzen (Ziehen eines Randes); zu kurz = Markierung aufheben.
+    func setMark(at index: Int, to r: TrimRange) {
+        guard marks.indices.contains(index) else { return }
+        let a = min(max(0, min(r.start, r.end)), duration), b = min(max(0, max(r.start, r.end)), duration)
+        var all = marks
+        if b - a >= 0.005 { all[index] = TrimRange(start: a, end: b) } else { all.remove(at: index) }
+        all.sort { $0.start < $1.start }
+        var merged: [TrimRange] = []
+        for x in all {
+            if let last = merged.last, x.start <= last.end { merged[merged.count - 1].end = max(last.end, x.end) } else { merged.append(x) }
+        }
+        marks = merged
+    }
+
+    // MARK: - Auswahl zwischen zwei Schnittpunkten (2.8.1)
+
+    /// Ein neuer Schnittpunkt: hat er einen Partner, erscheint die Abfrage (nur bei wirklich neu gesetzten Punkten,
+    /// nie beim Verschieben).
+    private func noteFreshCutMarker(_ t: Double) {
+        guard cutMarkers.contains(where: { abs($0 - t) < 0.0005 }) else { return }
+        // Offene Abfrage: ein weiterer Schnittpunkt beantwortet sie mit „Nein“ und beginnt ein neues Paar
+        if cutPairPrompt != nil {
+            cutPairPrompt = nil
+            freshCutMarkers = []
+        }
+        freshCutMarkers = freshCutMarkers.filter { f in cutMarkers.contains { abs($0 - f) < 0.0005 } && abs(f - t) >= 0.0005 }
+        freshCutMarkers.append(t)
+        if freshCutMarkers.count >= 2 {
+            let a = freshCutMarkers[freshCutMarkers.count - 2], b = freshCutMarkers[freshCutMarkers.count - 1]
+            freshCutMarkers = []
+            cutPairPrompt = TrimRange(start: min(a, b), end: max(a, b))
+        }
+    }
+
+    /// Antwort auf die Abfrage. „Ja“ markiert genau den Bereich zwischen den beiden Schnittpunkten (weitere
+    /// Auswahlen aus früheren Abfragen bleiben, damit sich mehrere Bereiche in einem Schritt entfernen lassen);
+    /// „Nein“ lässt Schnittpunkte und Auswahl unverändert.
+    func answerCutPairPrompt(select: Bool) {
+        guard let r = cutPairPrompt else { return }
+        cutPairPrompt = nil
+        guard select else { return }
+        let keep = marks.filter { isMarkBetweenCutMarkers($0) && ($0.end <= r.start || $0.start >= r.end) }
+        marks = keep
+        mark(r, additive: true)
+    }
+
+    /// Offene Abfrage und wartende Schnittpunkte vergessen (Rückgängig, Zurücksetzen, neue Quelle).
+    func forgetCutPair() {
+        freshCutMarkers = []
+        if cutPairPrompt != nil { cutPairPrompt = nil }
     }
 
     // MARK: - Navigation
@@ -311,6 +401,7 @@ extension StudioModel {
 
     /// Schnitt der vorigen Quelle verwerfen (beim Laden einer neuen Quelle).
     func resetCutEditing() {
+        forgetCutPair()
         cutDraftTask?.cancel()
         cutDraftTask = nil
         removedRanges = []
@@ -370,6 +461,7 @@ extension StudioModel {
         fadeIn = draft.fadeIn
         fadeOut = draft.fadeOut
         marks = []
+        forgetCutPair()
         cutHistory.clear()
         syncPreviewCuts()
         let detail = cuts.hasRemovals ? " (\(cuts.removed.count == 1 ? "1 Bereich" : "\(cuts.removed.count) Bereiche") entfernt)" : ""
@@ -380,6 +472,7 @@ extension StudioModel {
 
     /// Entwurf verwerfen: Schnitt zurücksetzen und gespeicherten Entwurf löschen.
     func discardCutDraft() {
+        forgetCutPair()
         cutDraftTask?.cancel()
         selection = TrimRange(start: 0, end: duration)
         exportWholeFile = true

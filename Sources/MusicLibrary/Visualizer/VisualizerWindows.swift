@@ -18,6 +18,9 @@ final class VisualizerWindowController: NSObject, NSWindowDelegate, VisualizerWi
     private var pendingDismiss = false
     private var keyMonitor: Any?
 
+    /// Kennung des Vollbild-Fensters (die Tastatur der App lässt es in Ruhe).
+    static let windowIdentifier = NSUserInterfaceItemIdentifier("MusicVisualizer")
+
     init(model: AppModel) {
         self.model = model
         super.init()
@@ -31,6 +34,7 @@ final class VisualizerWindowController: NSObject, NSWindowDelegate, VisualizerWi
                          styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
         w.title = "Visualizer"
+        w.identifier = Self.windowIdentifier
         w.titleVisibility = .hidden
         w.titlebarAppearsTransparent = true
         w.isReleasedWhenClosed = false

@@ -235,8 +235,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     private func installKeyMonitor(model: AppModel) {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            // Das Visualizer-Fenster hat eigene Tasten (Esc, Pfeile, Leertaste)
-            if event.window?.frameAutosaveName == "MusicVisualizer" { return event }
+            // Das Visualizer-Vollbild hat eigene Tasten (Esc, Pfeile, Leertaste)
+            if event.window?.identifier == VisualizerWindowController.windowIdentifier { return event }
             // In Textfeldern bleibt alles beim Alten
             if let responder = event.window?.firstResponder, responder is NSText || responder is NSTextView { return event }
             guard event.window?.isKeyWindow == true else { return event }
@@ -302,6 +302,19 @@ extension AppDelegate {
     @MainActor
     static func handleCutKey(_ event: NSEvent, flags: NSEvent.ModifierFlags, studio: StudioModel) -> Bool {
         let char = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        // 2.8.1: offene Abfrage nach zwei Schnittpunkten – Eingabe = Ja, Esc = Nein
+        if studio.cutPairPrompt != nil, flags.isEmpty {
+            switch event.keyCode {
+            case 36, 76:
+                studio.answerCutPairPrompt(select: true)
+                return true
+            case 53:
+                studio.answerCutPairPrompt(select: false)
+                return true
+            default:
+                break
+            }
+        }
         switch event.keyCode {
         case 51, 117: // Löschen: markierte Bereiche entfernen
             guard flags.isEmpty, !studio.marks.isEmpty else { return false }

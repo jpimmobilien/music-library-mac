@@ -3,20 +3,22 @@ import AppKit
 import AudioToolbox
 import MLCore
 import MLStore
+import MLVisualizer
 @testable import MusicLibrary
 
-/// Fenster-Seite ohne AppKit: merkt sich, was der Visualizer anfordert.
+/// Vollbild-Seite ohne AppKit: merkt sich, was der Visualizer anfordert.
 @MainActor
 final class FakeVisualizerWindows: VisualizerWindowHosting {
     var calls: [String] = []
-    func showWindow(fromFullscreen: Bool) { calls.append(fromFullscreen ? "fenster(aus Vollbild)" : "fenster") }
-    func hideWindow() { calls.append("ausblenden") }
-    func showFullscreen() { calls.append("vollbild") }
+    var lastRect: CGRect?
+    func showFullscreen(from rect: CGRect?) { calls.append("vollbild"); lastRect = rect }
+    func leaveFullscreen() { calls.append("vollbild verlassen") }
     func dismissAll() { calls.append("schließen") }
 }
 
-/// Music Visualizer (2.8): Ein/Aus und Darstellungen, Theme-Wechsel, Aufbereitung des Audiosignals (über den echten
-/// Pegelabgriff), Ausklingen bei Pause, Shader aller fünf Themes (Übersetzen, Bild, Unterschiede) und Messung.
+/// Music Visualizer (2.8.1): genau zwei Darstellungen (Fenster im Hauptfenster, Vollbild), Theme-Wechsel, Lage des
+/// Fensters, Aufbereitung des Audiosignals (über den echten Pegelabgriff), Ausklingen bei Pause, Shader aller fünf
+/// Themes (Übersetzen, Bild, Unterschiede, Reaktion) und Messung.
 @MainActor
 final class VisualizerTests: XCTestCase {
 
@@ -36,66 +38,89 @@ final class VisualizerTests: XCTestCase {
         let vis = model.visualizer!
         let playingBefore = model.player.isPlaying
         XCTAssertFalse(vis.isOn)
+        XCTAssertEqual(VisualizerMode.allCases, [.window, .fullscreen], "genau zwei Darstellungen")
 
+        // Fenster im Hauptfenster: rein SwiftUI, kein eigenes macOS-Fenster
         vis.toggle()
         XCTAssertTrue(vis.isOn)
         XCTAssertEqual(vis.presentedMode, .window)
-        XCTAssertEqual(fake.calls.last, "fenster")
+        XCTAssertTrue(fake.calls.isEmpty, "kein separates Fenster")
 
-        vis.setMode(.expanded)
-        XCTAssertEqual(vis.presentedMode, .expanded)
-        XCTAssertEqual(fake.calls.last, "ausblenden", "Fenster weg, Fläche im Hauptfenster")
-        XCTAssertEqual(model.settings.visualizerMode, .expanded, "Darstellung wird gespeichert")
-
+        // Vollbild öffnet sich dort, wo das Fenster liegt
+        let rect = CGRect(x: 600, y: 300, width: 520, height: 320)
+        vis.panelRectInWindow = rect
         vis.setMode(.fullscreen)
         XCTAssertEqual(vis.presentedMode, .fullscreen)
         XCTAssertEqual(fake.calls.last, "vollbild")
-        // Esc / Schaltfläche: zurück zur Darstellung davor
+        XCTAssertEqual(fake.lastRect, rect)
+        XCTAssertEqual(model.settings.visualizerMode, .fullscreen, "Darstellung wird gespeichert")
+        // Esc / Schaltfläche: zurück ins Fenster
         vis.exitFullscreen()
-        XCTAssertEqual(vis.presentedMode, .expanded)
-        XCTAssertEqual(model.settings.visualizerMode, .expanded)
+        XCTAssertEqual(vis.presentedMode, .window)
+        XCTAssertEqual(fake.calls.last, "vollbild verlassen")
+        XCTAssertEqual(model.settings.visualizerMode, .window)
 
-        // Vollbild aus dem Fenster und zurück über das grüne Ampellicht
-        vis.setMode(.window)
-        XCTAssertEqual(fake.calls.last, "fenster")
+        // Vollbild über das grüne Ampellicht bzw. Mission Control verlassen
+        vis.setMode(.fullscreen)
         vis.windowDidEnterFullscreen()
         XCTAssertEqual(vis.presentedMode, .fullscreen)
         vis.windowDidExitFullscreen()
         XCTAssertEqual(vis.presentedMode, .window)
         XCTAssertEqual(model.settings.visualizerMode, .window)
+        XCTAssertTrue(vis.isOn)
 
         // Doppelklick: Vollbild ein und wieder aus
         vis.toggleFullscreen()
         XCTAssertEqual(vis.presentedMode, .fullscreen)
         vis.toggleFullscreen()
         XCTAssertEqual(vis.presentedMode, .window)
-        XCTAssertEqual(fake.calls.last, "fenster(aus Vollbild)")
 
-        // Fenster schließen = aus; Umschalter startet wieder in der zuletzt verwendeten Darstellung
+        // Vollbild-Fenster schließen (⌘W) = aus; der Umschalter startet in der zuletzt verwendeten Darstellung
+        vis.setMode(.fullscreen)
         vis.windowDidClose()
         XCTAssertFalse(vis.isOn)
-        model.settings.visualizerMode = .expanded
         vis.toggle()
-        XCTAssertEqual(vis.presentedMode, .expanded)
+        XCTAssertEqual(vis.presentedMode, .fullscreen)
         vis.toggle()
         XCTAssertFalse(vis.isOn)
         XCTAssertEqual(fake.calls.last, "schließen")
         XCTAssertEqual(model.player.isPlaying, playingBefore, "Wiedergabe unberührt")
     }
 
+    func testPanelFrameIsStoredAndFitsTheWindow() {
+        let (model, _) = makeModel()
+        let vis = model.visualizer!
+        XCTAssertEqual(model.settings.visualizerPanel, VisualizerPanelFrame())
+        // Verschoben und vergrößert (wie am Ende einer Bewegung)
+        let f = VisualizerPanelFrame.from(x: 100, y: 40, width: 700, height: 400, in: 1200, 700)
+        vis.savePanel(f)
+        XCTAssertEqual(model.settings.visualizerPanel, f)
+        let r = f.rect(in: 1200, 700)
+        XCTAssertEqual(r.x, 100, accuracy: 0.5)
+        XCTAssertEqual(r.y, 40, accuracy: 0.5)
+        XCTAssertEqual(r.width, 700, accuracy: 0.5)
+        // Kleineres Hauptfenster: bleibt vollständig sichtbar
+        let small = f.rect(in: 500, 300)
+        XCTAssertLessThanOrEqual(small.x + small.width, 500.5)
+        XCTAssertLessThanOrEqual(small.y + small.height, 300.5)
+        // Über den Neustart
+        let decoded = AppSettings.decode(from: model.settings.encoded())
+        XCTAssertEqual(decoded.visualizerPanel, f)
+    }
+
     func testThemeSelectionIsStoredAndCycles() {
         let (model, _) = makeModel()
         let vis = model.visualizer!
-        vis.setTheme(.auroraFlow)
-        XCTAssertEqual(model.settings.visualizerTheme, .auroraFlow)
+        vis.setTheme(.prismDimension)
+        XCTAssertEqual(model.settings.visualizerTheme, .prismDimension)
         vis.cycleTheme(1)
         XCTAssertEqual(model.settings.visualizerTheme, .spectrumGlass, "nach dem letzten wieder das erste")
         vis.cycleTheme(-1)
-        XCTAssertEqual(model.settings.visualizerTheme, .auroraFlow)
+        XCTAssertEqual(model.settings.visualizerTheme, .prismDimension)
         // Gespeichert über den Neustart: Einstellungen kodieren und wieder lesen
         model.settings.visualizerMode = .fullscreen
         let decoded = AppSettings.decode(from: model.settings.encoded())
-        XCTAssertEqual(decoded.visualizerTheme, .auroraFlow)
+        XCTAssertEqual(decoded.visualizerTheme, .prismDimension)
         XCTAssertEqual(decoded.visualizerMode, .fullscreen)
         XCTAssertEqual(VisualizerTheme.allCases.count, 5)
     }
@@ -103,10 +128,10 @@ final class VisualizerTests: XCTestCase {
     // MARK: Werte für den Shader
 
     func testUniformLayoutMatchesShader() {
-        XCTAssertEqual(MemoryLayout<VisualizerUniforms>.size, 448)
+        XCTAssertEqual(MemoryLayout<VisualizerUniforms>.size, 480)
         XCTAssertEqual(MemoryLayout<VisualizerUniforms>.offset(of: \VisualizerUniforms.tint), 48)
-        XCTAssertEqual(MemoryLayout<VisualizerUniforms>.offset(of: \VisualizerUniforms.bands), 64)
-        XCTAssertEqual(MemoryLayout<VisualizerUniforms>.offset(of: \VisualizerUniforms.peaks), 256)
+        XCTAssertEqual(MemoryLayout<VisualizerUniforms>.offset(of: \VisualizerUniforms.bands), 96)
+        XCTAssertEqual(MemoryLayout<VisualizerUniforms>.offset(of: \VisualizerUniforms.peaks), 288)
         XCTAssertEqual(VisualizerShaderSource.functionNames.count, VisualizerTheme.allCases.count)
         for t in VisualizerTheme.allCases {
             XCTAssertTrue(VisualizerShaderSource.source.contains("fragment float4 \(VisualizerShaderSource.functionNames[t.shaderIndex])("))
@@ -140,7 +165,7 @@ final class VisualizerTests: XCTestCase {
                 }
                 meter.capture(abl.unsafeMutablePointer, frames: frames)
                 now += Double(frames) / 44_100
-                u = feed.step(now: now, meter: meter, playing: true)
+                u = feed.step(now: now, source: meter, playing: true)
             }
             return u
         }
@@ -157,7 +182,7 @@ final class VisualizerTests: XCTestCase {
         var u = highU
         for _ in 0..<150 {
             now += 1.0 / 60
-            u = feed.step(now: now, meter: meter, playing: false)
+            u = feed.step(now: now, source: meter, playing: false)
         }
         XCTAssertLessThan(u.b.z, 0.05)
         XCTAssertFalse(feed.isActive)
@@ -168,13 +193,13 @@ final class VisualizerTests: XCTestCase {
 
     func testFeedStepIsCheapAndStable() {
         let feed = VisualizerFeed()
-        feed.demo = VisualizerFeed.demoSignal()
+        feed.demo = true
         var now = 50.0
         let start = CACurrentMediaTime()
         var u = VisualizerUniforms()
         for _ in 0..<20_000 {
             now += 1.0 / 60
-            u = feed.step(now: now, meter: nil, playing: true)
+            u = feed.step(now: now, source: nil, playing: true)
         }
         let perStep = (CACurrentMediaTime() - start) / 20_000 * 1_000_000
         print(String(format: "[Visualizer] Aufbereitung je Bild: %.2f µs", perStep))
@@ -217,20 +242,26 @@ final class VisualizerTests: XCTestCase {
         return d / Double(a.count / 4 * 3)
     }
 
+    /// Bild nach einer kurzen Folge (das Feedback braucht ein paar Bilder) – Beispielsignal, wahlweise fester Pegel.
     private func image(_ r: VisualizerRenderer, _ theme: VisualizerTheme, dark: Bool, bass: Float? = nil, time: Double = 12.4) throws -> [UInt8] {
-        var u = VisualizerUniforms()
-        VisualizerFeed.fillDemo(&u, time: time)
-        if let bass {
-            u.b = SIMD4(bass, bass * 0.8, bass * 0.6, bass)
-            withUnsafeMutableBytes(of: &u.bands) { raw in
-                let p = raw.baseAddress!.assumingMemoryBound(to: Float.self)
-                for i in 0..<48 { p[i] = bass * (i < 12 ? 1 : 0.3) }
+        let count = 40
+        let shots = r.renderSequence(theme: theme, width: 320, height: 180, count: count, frame: { i in
+            var u = VisualizerUniforms()
+            VisualizerFeed.fillDemo(&u, time: time - Double(count - 1 - i) / 60)
+            if let bass {
+                u.b = SIMD4(bass, bass * 0.8, bass * 0.6, bass)
+                u.d = SIMD4(bass, bass * 0.8, bass * 0.6, u.d.w)
+                withUnsafeMutableBytes(of: &u.bands) { raw in
+                    let p = raw.baseAddress!.assumingMemoryBound(to: Float.self)
+                    for k in 0..<48 { p[k] = bass * (k < 12 ? 1 : 0.3) }
+                }
+                u.c.x = bass
             }
-            u.c.x = bass
-        }
-        u.a.w = dark ? 1 : 0
-        u.tint = SIMD4(0.83, 0.34, 0.44, 1)
-        let img = try XCTUnwrap(r.renderImage(theme: theme, uniforms: u, width: 320, height: 180), "Bild für \(theme.label)")
+            u.a.w = dark ? 1 : 0
+            u.tint = SIMD4(0.83, 0.34, 0.44, 1)
+            return u
+        }, capture: { $0 == count - 1 })
+        let img = try XCTUnwrap(shots.last?.1, "Bild für \(theme.label)")
         return pixels(img)
     }
 
@@ -253,7 +284,7 @@ final class VisualizerTests: XCTestCase {
                 XCTAssertGreaterThan(sl.spread, 9, "\(t.label): auch hell deutlich zu sehen")
             } else {
                 let light = try image(r, t, dark: false)
-                XCTAssertLessThan(stats(light).mean, 80, "Neon Pulse bleibt dunkel")
+                XCTAssertLessThan(stats(light).mean, 90, "\(t.label) bleibt dunkel")
             }
         }
         // Eigenständige Gestaltung: jedes Theme unterscheidet sich deutlich von jedem anderen

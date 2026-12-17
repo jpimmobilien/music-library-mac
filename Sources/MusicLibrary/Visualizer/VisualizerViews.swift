@@ -314,6 +314,8 @@ final class VisualizerMTKView: MTKView {
         uniforms.a.y = Float(size.height)
         uniforms.a.w = c.dark ? 1 : 0
         uniforms.c.w = c.motion
+        // „Bewegung reduzieren“: alle fließenden Bewegungen langsamer
+        if c.motion < 1 { uniforms.c.y *= c.motion }
         // Weich einblenden: nach dem Übersetzen der Shader und beim Theme-Wechsel (das Feedback blendet das alte
         // Theme zusätzlich sanft aus)
         let fadeIn = min(1, (now - readyAt) / 0.45)

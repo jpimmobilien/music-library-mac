@@ -178,6 +178,52 @@ static SceneMix sceneMix(float scene, int count) {
 
 static float3 accent(constant VisUniforms& u) { return u.tint.rgb; }
 
+/// Treffer eines Strahls mit einem gestreckten Oktaeder (Kristall, geometrischer Körper).
+struct CrystalHit {
+    float t;
+    float3 n;
+    float edge;
+};
+
+static CrystalHit crystalHit(float3 ro, float3 rd, float3 center, float3x3 R, float3 scale) {
+    CrystalHit h;
+    h.t = -1.0;
+    h.n = float3(0.0);
+    h.edge = 0.0;
+    // Hüllkugel: die meisten Strahlen gehen vorbei
+    float br = max(scale.x, max(scale.y, scale.z));
+    float3 oc = ro - center;
+    float bb = dot(oc, rd);
+    if (bb * bb - (dot(oc, oc) - br * br) < 0.0) { return h; }
+    // in lokale Koordinaten (gedreht, gestreckt)
+    float3 o = transpose(R) * oc / scale;
+    float3 d = transpose(R) * rd / scale;
+    float tIn = -1e9, tOut = 1e9;
+    float3 nIn = float3(0.0);
+    float second = -1e9;
+    for (int i = 0; i < 8; i++) {
+        float3 pn = float3((i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0, (i & 4) ? 1.0 : -1.0) * 0.57735;
+        float den = dot(d, pn);
+        float num = 0.57735 - dot(o, pn);
+        if (abs(den) < 1e-6) {
+            if (num < 0.0) { return h; }
+            continue;
+        }
+        float tt = num / den;
+        if (den < 0.0) {
+            if (tt > tIn) { second = tIn; tIn = tt; nIn = pn; }
+            else if (tt > second) { second = tt; }
+        } else {
+            tOut = min(tOut, tt);
+        }
+    }
+    if (tIn > tOut || tOut < 0.0 || tIn < 0.0) { return h; }
+    h.t = tIn;
+    h.n = normalize(R * (nIn / scale));
+    h.edge = smoothstep(0.05, 0.0, (tIn - second) * length(d));
+    return h;
+}
+
 // ================================================================ Bildschirm
 
 fragment float4 vis_present(VSOut in [[stage_in]], constant VisUniforms& u [[buffer(0)]], texture2d<float> src [[texture(0)]]) {
@@ -336,6 +382,8 @@ static void spectrumTunnel(constant VisUniforms& u, float2 px, float2 res, float
     glassBar(acc, accA, bp, float2(0.0, len * 0.5), max(hw, 0.6), len * 0.5, bc, dark, u.d.z, 1.0);
     glow += bc * exp(-abs(r - r0 - len) / 3.0) * exp(-abs(bp.x) / (hw * 2.0 + 1.0)) * v * 0.22;
     glow += mix(float3(1.0), accent(u), 0.4) * exp(-abs(r - r0) / 1.2) * (0.35 + 0.8 * u.c.x) * mix(0.6, 1.0, dark);
+    // Schlag: ein heller Ring, der als eigener Ring durch den Tunnel fliegt
+    glow += mix(glassColor(u.e.z * 0.13, u, seed), float3(1.0), 0.3) * exp(-abs(r - r0 - m * 0.02) / 2.2) * exp(-u.e.y * 9.0) * (0.3 + u.d.x) * 0.9;
 }
 
 /// Feedback je Anordnung: A – Spuren steigen sanft auf; B – fließen aus dem Ring nach außen und drehen;
@@ -353,7 +401,7 @@ static float2 spectrumWarp(int layout, float2 uv, float aspect, float seed, cons
     }
     float2 vp = float2(sin(u.c.y * 0.21 + seed * 6.0), cos(u.c.y * 0.17 + seed)) * 0.06;
     float2 ct = float2(c0.x * aspect, c0.y) - vp;
-    ct = rot2(0.006 * dir + 0.008 * u.b.y * dir) * ct * (0.962 - 0.022 * u.c.x);
+    ct = rot2(0.005 * dir + 0.007 * u.b.y * dir) * ct * (0.972 - 0.018 * u.c.x);
     ct += vp;
     return float2(ct.x / aspect, ct.y) + 0.5;
 }
@@ -383,8 +431,8 @@ fragment float4 vis_spectrum_glass(VSOut in [[stage_in]], constant VisUniforms& 
     float3 t0 = fbAt(prev, spectrumWarp(sm.i0, uv, aspect, sm.seed0, u));
     float3 trail = t0;
     if (sm.t > 0.001) { trail = mix(t0, fbAt(prev, spectrumWarp(sm.i1, uv, aspect, sm.seed1, u)), sm.t); }
-    float k0 = sm.i0 == 2 ? mix(0.86, 0.935, dark) : mix(0.70, 0.82, dark);
-    float k1 = sm.i1 == 2 ? mix(0.86, 0.935, dark) : mix(0.70, 0.82, dark);
+    float k0 = sm.i0 == 2 ? mix(0.80, 0.87, dark) : mix(0.70, 0.82, dark);
+    float k1 = sm.i1 == 2 ? mix(0.80, 0.87, dark) : mix(0.70, 0.82, dark);
     float keep = mix(k0, k1, sm.t) + 0.04 * u.c.z;
     float3 col = mix(bg, trail, keep);
 
@@ -399,9 +447,10 @@ fragment float4 vis_spectrum_glass(VSOut in [[stage_in]], constant VisUniforms& 
             float2 c0 = (uv - 0.5);
             float zoomL = 0.62 + 0.12 * u.b.x;
             float3 inner = fbAt(prev, 0.5 + rot2(0.02) * c0 * zoomL);
-            float3 glass = mix(accent(u), float3(0.6, 0.55, 1.0), 0.4) * (0.08 + 0.10 * u.c.x) * mix(0.5, 1.0, dark);
+            float3 glass = mix(accent(u), float3(0.6, 0.55, 1.0), 0.4) * (0.025 + 0.05 * u.c.x) * mix(0.5, 1.0, dark);
             float rim = smoothstep(r0 * 0.70, r0 * 0.90, rl);
-            col = mix(col, inner * mix(0.95, 0.88, dark) + glass + rim * 0.10 * mix(float3(0.3), float3(1.0), dark), lens);
+            float3 lensBg = mix(float3(0.95, 0.94, 0.98), float3(0.02, 0.02, 0.05), dark);
+            col = mix(col, mix(lensBg, inner, 0.72) + glass + rim * 0.08 * mix(float3(0.3), float3(1.0), dark), lens);
         }
     }
 
@@ -467,8 +516,8 @@ static float3 waveSky(float2 uv, float hz, float dark, float3 lightCol, float2 s
         float curtain = smoothstep(-0.012, 0.02, hgt) * exp(-max(hgt, 0.0) * (5.0 - 1.5 * fk));
         float streak = 0.3 + 0.7 * vnoise(float2(x * 14.0 + t * 0.25 * (fk + 1.0), fk * 7.0));
         float3 ac = saturate(cosPalette(x * 0.10 + fk * 0.33 + seed + t * 0.01, float3(0.5), float3(0.5), float3(1.0), float3(0.0, 0.33, 0.67)));
-        float amp = 0.10 + 0.6 * bandAt(u, fract(x * 0.07 + fk * 0.4 + 0.1));
-        sky += ac * curtain * streak * amp * mix(0.22, 0.7, dark);
+        float amp = 0.15 + 0.7 * bandAt(u, fract(x * 0.07 + fk * 0.4 + 0.1));
+        sky += ac * curtain * streak * amp * mix(0.25, 0.9, dark);
     }
     return sky;
 }
@@ -505,7 +554,7 @@ static float3 liquidOcean(constant VisUniforms& u, float2 uv, float2 res, float 
     float2 ruv = float2(uv.x + n.x * 0.06, hz + dy * 0.9 + n.z * 0.035 + (1.0 - n.y) * 0.05);
     float3 refl = waveSky(ruv, hz, dark, lightCol, sun, aspect, u, seed);
     float3 deep = mix(float3(0.12, 0.35, 0.65), float3(0.008, 0.04, 0.11), dark);
-    float3 col = mix(deep, refl * 0.95, fres);
+    float3 col = mix(deep, refl * 1.1, fres);
     col += lightCol * spec * 1.4;
     // Höhenlinien in Spektralfarben: leuchtende Konturen zeigen die Form der Klangwelt
     float iso = abs(fract(h * 5.0 + u.c.y * 0.1) - 0.5);
@@ -548,7 +597,7 @@ static float3 liquidSilk(constant VisUniforms& u, float2 uv, float2 res, float d
         float yc = y0 + silkY(xs, fk, ph, amp, u.d.z) + bump;
         float yr = y0 + silkY(xs + e * depth, fk, ph, amp, u.d.z) + exp(-(x + e - pos) * (x + e - pos) * 9.0) * exp(-u.e.y * 1.3) * (0.3 + u.d.x) * 0.13 / depth;
         float slope = (yr - yc) / e;
-        float th = (0.035 + 0.11 * drive + 0.03 * u.b.w) / depth * (0.75 + 0.25 * sin(xs * 2.0 + ph * 0.7));
+        float th = (0.05 + 0.12 * drive + 0.03 * u.b.w) / sqrt(depth) * (0.75 + 0.25 * sin(xs * 2.0 + ph * 0.7));
         float s = (yc - uv.y) / max(th, 1e-3);
         float3 rc = saturate(cosPalette(fk * 0.14 + seed + t * 0.008, float3(0.55, 0.5, 0.62), float3(0.45, 0.42, 0.38), float3(1.0), float3(0.0, 0.22, 0.5)));
         rc = mix(rc, accent(u), 0.15);
@@ -829,6 +878,25 @@ static float3 orbitalScene(constant VisUniforms& u, float2 uv, float2 res, float
             hitCol = mc * (0.06 + lam * 1.0) * (0.6 + 0.5 * u.b.w) + coreCol * pow(saturate(dot(reflect(rd, n), l)), 30.0) * 0.8 + mc * fres * 0.45;
         }
     }
+    // Geometrische Körper: zwei Kristall-Oktaeder auf weiten, schrägen Ellipsen (Mitten drehen, Bass dehnt)
+    for (int k = 0; k < 2; k++) {
+        float fk = float(k);
+        float ang = -t * (0.38 + 0.12 * fk) * (1.0 + 0.6 * u.b.y) + fk * 3.1 + seed * 2.0;
+        float3 pos = float3(cos(ang) * (2.9 + 0.5 * fk), 0.0, sin(ang) * (1.9 + 0.3 * fk));
+        pos = rotX(layout == 0 ? 0.25 - 0.5 * fk : 0.9 * (fk - 0.5)) * rotZ(0.35 * (fk - 0.5)) * pos;
+        float3x3 Rb = rotY(t * (0.9 + 0.4 * fk)) * rotX(t * 0.6 + fk);
+        float sz = (0.20 + 0.05 * fk) * (1.0 + 0.45 * u.d.x);
+        CrystalHit hb = crystalHit(ro, rd, pos, Rb, float3(sz, sz * 1.5, sz));
+        if (hb.t > 0.0 && hb.t < tNear) {
+            tNear = hb.t;
+            float3 l = normalize(-pos);
+            float lam = saturate(dot(hb.n, l));
+            float3 bc = cosPalette(0.55 + fk * 0.3 + seed, float3(0.55), float3(0.45), float3(1.0), float3(0.0, 0.33, 0.67));
+            float fres = pow(1.0 - saturate(dot(hb.n, -rd)), 3.0);
+            hitCol = bc * (0.10 + 0.9 * lam) * 0.8 + coreCol * pow(saturate(dot(reflect(rd, hb.n), l)), 24.0) + bc * fres * 0.5
+                   + mix(bc, float3(1.0), 0.5) * hb.edge * (0.5 + 1.2 * u.d.z);
+        }
+    }
     col = tNear < 1e8 ? hitCol : col;
     // Lichtschein und Korona um den Kern: Strahlen in Bildschirmrichtung, jeder Winkel ein Band
     float tc2 = max(dot(-ro, rd), 0.0);
@@ -910,51 +978,6 @@ fragment float4 vis_orbital_sound(VSOut in [[stage_in]], constant VisUniforms& u
 // Passagen fließen, dichte Musik ordnet die Körper neu. Anordnung A: Kristallring. Anordnung B: ein großer Kristall
 // mit Begleitern vor einem Kaleidoskop aus Licht. Im Feedback laufen die Farbkanäle verschieden schnell auseinander.
 
-struct CrystalHit {
-    float t;
-    float3 n;
-    float edge;
-};
-
-static CrystalHit crystalHit(float3 ro, float3 rd, float3 center, float3x3 R, float3 scale) {
-    CrystalHit h;
-    h.t = -1.0;
-    h.n = float3(0.0);
-    h.edge = 0.0;
-    // Hüllkugel: die meisten Strahlen gehen vorbei
-    float br = max(scale.x, max(scale.y, scale.z));
-    float3 oc = ro - center;
-    float bb = dot(oc, rd);
-    if (bb * bb - (dot(oc, oc) - br * br) < 0.0) { return h; }
-    // in lokale Koordinaten (gedreht, gestreckt)
-    float3 o = transpose(R) * oc / scale;
-    float3 d = transpose(R) * rd / scale;
-    float tIn = -1e9, tOut = 1e9;
-    float3 nIn = float3(0.0);
-    float second = -1e9;
-    for (int i = 0; i < 8; i++) {
-        float3 pn = float3((i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0, (i & 4) ? 1.0 : -1.0) * 0.57735;
-        float den = dot(d, pn);
-        float num = 0.57735 - dot(o, pn);
-        if (abs(den) < 1e-6) {
-            if (num < 0.0) { return h; }
-            continue;
-        }
-        float tt = num / den;
-        if (den < 0.0) {
-            if (tt > tIn) { second = tIn; tIn = tt; nIn = pn; }
-            else if (tt > second) { second = tt; }
-        } else {
-            tOut = min(tOut, tt);
-        }
-    }
-    if (tIn > tOut || tOut < 0.0 || tIn < 0.0) { return h; }
-    h.t = tIn;
-    h.n = normalize(R * (nIn / scale));
-    h.edge = smoothstep(0.05, 0.0, (tIn - second) * length(d));
-    return h;
-}
-
 static float3 prismBackground(constant VisUniforms& u, float2 uv, float2 res, float seed, int layout) {
     float aspect = res.x / res.y;
     float2 p = (uv - 0.5) * float2(aspect, 1.0);
@@ -967,7 +990,7 @@ static float3 prismBackground(constant VisUniforms& u, float2 uv, float2 res, fl
         p = float2(cos(a), sin(a)) * r0;
     }
     float t = u.c.y;
-    float3 col = float3(0.006, 0.006, 0.020);
+    float3 col = mix(float3(0.010, 0.008, 0.030), float3(0.030, 0.012, 0.050), saturate(1.0 - r0));
     // Lichtstrahlen aus einer wandernden Quelle, spektral aufgefächert
     float2 src = float2(-0.6 * aspect + 0.25 * sin(t * 0.05 + seed * 6.0), 0.55);
     float2 dv = p - src;
@@ -980,10 +1003,10 @@ static float3 prismBackground(constant VisUniforms& u, float2 uv, float2 res, fl
     }
     float fall = exp(-length(dv) * 0.9);
     float3 spec = spectral(ang * 0.6 + t * 0.02 + seed);
-    col += spec * rays * fall * (0.22 + 0.8 * u.b.w);
+    col += spec * rays * fall * (0.30 + 0.9 * u.b.w);
     // Weiche Lichtflächen (wandernde Ebenen aus Licht) – in ruhigen Passagen tragend
     float plane = fbm(p * 1.8 + float2(t * 0.05, -t * 0.03) + seed * 7.0, 4);
-    col += spectral(plane * 0.8 + t * 0.015 + 0.3) * pow(plane, 3.0) * 0.45 * (0.5 + u.b.y);
+    col += spectral(plane * 0.8 + t * 0.015 + 0.3) * pow(plane, 3.0) * 0.6 * (0.55 + u.b.y);
     // Splitter (Höhen)
     float2 g = p * 14.0 + float2(t * 0.4, t * 0.25);
     float2 cell = floor(g);
@@ -1050,14 +1073,20 @@ static float3 prismScene(constant VisUniforms& u, float2 uv, float2 res, float s
     float r = fbAt(prev, uv + off * 1.9).r;
     float g = fbAt(prev, uv + off * 2.3).g;
     float b = fbAt(prev, uv + off * 2.7).b;
-    float3 refr = behind * 1.1 + float3(r, g, b) * 0.28;
+    float3 refr = behind * 1.3 + float3(r, g, b) * 0.30;
     float3 inner = spectral(dot(n, float3(0.3, 0.6, 0.7)) * 1.5 + t * 0.03 + bid * 0.13 + seed);
-    float3 col = refr * 0.85 + inner * (0.10 + 0.20 * u.b.w) * (0.4 + 0.6 * cosI);
+    // Feuer im Glas: Spektralbänder, die über die Flächen wandern (Dispersion)
+    float2 fuv = (uv + n.xy * 0.2) * float2(aspect, 1.0);
+    float bands = pow(0.5 + 0.5 * sin(dot(fuv, float2(0.8, 0.6) + n.yz * 0.8) * 18.0 - t * 1.4 + bid), 6.0);
+    float3 fire = spectral(dot(fuv, float2(0.6, -0.8)) * 1.2 + t * 0.05 + n.x) * bands;
+    float3 col = refr * 0.85 + inner * (0.10 + 0.22 * u.b.w) * (0.4 + 0.6 * cosI) + fire * (0.22 + 0.55 * u.b.w);
     float3 l = normalize(float3(-0.5, 0.6, 0.6));
+    float lam = saturate(dot(n, l));
+    col += mix(inner, float3(1.0), 0.5) * lam * lam * 0.16;
     float specL = pow(saturate(dot(reflect(rd, n), l)), 40.0);
-    col += float3(1.0) * specL * (0.45 + 0.6 * u.d.z);
-    col = mix(col, spectral(cosI * 2.0 + t * 0.05) * 0.75 + 0.18, fres * 0.5);
-    col += mix(float3(1.0), spectral(bid * 0.2 + t * 0.1), 0.4) * bedge * (0.35 + 1.0 * u.d.z) * 0.8;
+    col += float3(1.0) * specL * (0.55 + 0.6 * u.d.z);
+    col = mix(col, spectral(cosI * 2.0 + t * 0.05) * 0.85 + 0.22, fres * 0.55);
+    col += mix(float3(1.0), spectral(bid * 0.2 + t * 0.1), 0.35) * bedge * (0.55 + 1.1 * u.d.z);
     return col;
 }
 

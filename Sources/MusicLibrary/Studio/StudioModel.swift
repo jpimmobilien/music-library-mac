@@ -156,6 +156,11 @@ final class StudioModel: ObservableObject {
     @Published var cutMarkers: [Double] = []
     /// Markierte Bereiche – Auswahl zum Entfernen, Behalten oder Wiederherstellen (nicht Teil des Schnitts).
     @Published var marks: [TrimRange] = []
+    /// 2.8.1: neu gesetzte Schnittpunkte, die noch nicht zu einer Auswahlabfrage geführt haben (höchstens einer
+    /// wartet auf seinen Partner).
+    var freshCutMarkers: [Double] = []
+    /// 2.8.1: offene Abfrage „Möchtest du den Bereich zwischen diesen beiden Schnittpunkten auswählen?“.
+    @Published var cutPairPrompt: TrimRange?
     /// Vorhören: Ergebnis (entfernte Bereiche übersprungen) oder Original.
     @Published var previewResult = true {
         didSet { if previewResult != oldValue { syncPreviewCuts() } }

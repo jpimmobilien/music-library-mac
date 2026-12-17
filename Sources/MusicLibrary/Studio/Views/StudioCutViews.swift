@@ -87,7 +87,7 @@ struct StudioCutToolbar: View {
                 .lineLimit(1)
                 .fixedSize()
         } else {
-            Text("Ziehen markiert einen Bereich · ⌘-Ziehen fügt weitere hinzu")
+            Text("Ziehen markiert einen Bereich · zwei Schnitte (B) markieren auf Wunsch den Bereich dazwischen")
                 .textStyle(Typo.labelSmall)
                 .foregroundColor(colors.textTertiary)
                 .lineLimit(1)
