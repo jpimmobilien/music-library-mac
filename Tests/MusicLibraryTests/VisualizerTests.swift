@@ -283,8 +283,9 @@ final class VisualizerTests: XCTestCase {
                 XCTAssertGreaterThan(sl.mean, s.mean + 40, "\(t.label): heller Hintergrund im hellen Modus")
                 XCTAssertGreaterThan(sl.spread, 9, "\(t.label): auch hell deutlich zu sehen")
             } else {
+                // Immer dunkel: der helle Modus ändert nichts
                 let light = try image(r, t, dark: false)
-                XCTAssertLessThan(stats(light).mean, 90, "\(t.label) bleibt dunkel")
+                XCTAssertLessThan(abs(stats(light).mean - s.mean), 4, "\(t.label) bleibt dunkel")
             }
         }
         // Eigenständige Gestaltung: jedes Theme unterscheidet sich deutlich von jedem anderen

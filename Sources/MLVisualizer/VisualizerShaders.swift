@@ -703,11 +703,11 @@ static float3 neonTunnel(constant VisUniforms& u, float2 px, float2 res, float s
         float d = abs(lq * cos(bn) - rr * cos(an)) * scale;
         // Aufbauen und Auflösen: Bogen wächst mit dem Pegel und der Ringnummer
         float ang = (a2 + M_PI_F) / (2.0 * M_PI_F);
-        float build = saturate(0.25 + 1.1 * u.b.w + 0.4 * sin(ringId * 1.3 + u.c.y * 0.7));
+        float build = saturate(0.38 + 1.0 * u.b.w + 0.4 * sin(ringId * 1.3 + u.c.y * 0.7));
         float arc = smoothstep(build, build - 0.03, fract(ang + ringId * 0.37));
         float fade = smoothstep(15.0, 9.0, z) * smoothstep(0.0, 1.2, z);
         float3 c = neonHue(base + 0.10 * sin(ringId * 0.55) + 0.05 * bandV);
-        col += c * glowLine(d, lw) * arc * fade * (0.40 + 0.7 * bandV);
+        col += c * glowLine(d, lw) * arc * fade * (0.55 + 0.6 * bandV);
         // Ecken funkeln (Höhen)
         float vk = floor(a2 / (2.0 * an));
         float va = (vk + 0.5) * 2.0 * an;

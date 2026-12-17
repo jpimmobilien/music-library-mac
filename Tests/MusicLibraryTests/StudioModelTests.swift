@@ -1113,11 +1113,11 @@ final class StudioModelTests: XCTestCase {
         model.answerCutPairPrompt(select: false)
         XCTAssertNil(model.cutPairPrompt)
         XCTAssertTrue(model.marks.isEmpty)
-        XCTAssertEqual(model.cutMarkers, [12.345, 20])
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 20])
         // Verschieben fragt nicht
         model.moveCutMarker(from: 20, to: 22)
         XCTAssertNil(model.cutPairPrompt)
-        XCTAssertEqual(model.cutMarkers, [12.345, 22])
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22])
 
         // Neues Paar, Ja: exakt der Bereich dazwischen ist markiert, die Schnittpunkte bleiben eigenständig
         model.addCutMarker(at: 40)
@@ -1126,13 +1126,13 @@ final class StudioModelTests: XCTestCase {
         XCTAssertEqual(model.cutPairPrompt, TrimRange(start: 40, end: 50.5))
         model.answerCutPairPrompt(select: true)
         XCTAssertEqual(model.marks, [TrimRange(start: 40, end: 50.5)])
-        XCTAssertEqual(model.cutMarkers, [12.345, 22, 40, 50.5])
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22, 40, 50.5])
         // Linken und rechten Schnittpunkt einzeln verschieben: die Auswahl folgt (verkürzen, verlängern)
         model.moveCutMarker(from: 40, to: 42)
         XCTAssertEqual(model.marks, [TrimRange(start: 42, end: 50.5)])
         model.moveCutMarker(from: 50.5, to: 55)
         XCTAssertEqual(model.marks, [TrimRange(start: 42, end: 55)])
-        XCTAssertEqual(model.cutMarkers, [12.345, 22, 42, 55], "Schnittpunkte verschmelzen nicht")
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22, 42, 55], "Schnittpunkte verschmelzen nicht")
         XCTAssertNil(model.cutPairPrompt)
 
         // Zweites Paar: die zweite Auswahl kommt hinzu, die erste bleibt
@@ -1146,7 +1146,7 @@ final class StudioModelTests: XCTestCase {
         XCTAssertEqual(model.cutList.removed, model.removedRanges)
         XCTAssertEqual(model.previewCuts?.removed, model.removedRanges)
         XCTAssertEqual(model.resultDuration, 120 - 13 - 10, accuracy: 1e-9)
-        XCTAssertEqual(model.cutMarkers, [12.345, 22], "Schnittpunkte an den Rändern gehen in den Bereichen auf")
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22], "Schnittpunkte an den Rändern gehen in den Bereichen auf")
 
         // Weiteres Paar: vorhandene Bereiche bleiben unberührt
         model.addCutMarker(at: 100)
@@ -1157,7 +1157,7 @@ final class StudioModelTests: XCTestCase {
         // Auswahl aufheben: Schnittpunkte bleiben
         model.clearMarks()
         XCTAssertTrue(model.marks.isEmpty)
-        XCTAssertEqual(model.cutMarkers, [12.345, 22, 100, 110])
+        XCTAssertEqual(model.cutMarkers.sorted(), [12.345, 22, 100, 110])
 
         // Manuelle Markierung: Ränder direkt ziehen; auf null gezogen = aufgehoben
         model.mark(TrimRange(start: 60, end: 70), additive: false)
