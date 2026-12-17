@@ -1,0 +1,531 @@
+{
+  "architecture" : "x86_64",
+  "images" : [
+    {
+      "elapsedMs" : "2557",
+      "file" : "01-bibliothek-hell-1520x940.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "26",
+      "mainThreadLagMaxMs" : "2086.1",
+      "mainThreadLagMeanMs" : "1227.3",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2251",
+      "file" : "01-bibliothek-dunkel-1520x940.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "3",
+      "mainThreadLagMaxMs" : "10.6",
+      "mainThreadLagMeanMs" : "3.6",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2378",
+      "file" : "03-alben-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "46",
+      "mainThreadLagMaxMs" : "1151.8",
+      "mainThreadLagMeanMs" : "742.7",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2234",
+      "file" : "03-alben-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "3",
+      "mainThreadLagMaxMs" : "13.4",
+      "mainThreadLagMeanMs" : "5.1",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2232",
+      "file" : "03-album-detail-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "3",
+      "mainThreadLagMaxMs" : "63.6",
+      "mainThreadLagMeanMs" : "8.0",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2250",
+      "file" : "03-album-detail-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.2",
+      "mainThreadLagMeanMs" : "49.2",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2201",
+      "file" : "03-album-detail-klein-hell-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "78.6",
+      "mainThreadLagMeanMs" : "68.1",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2254",
+      "file" : "03-album-detail-klein-dunkel-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "76.4",
+      "mainThreadLagMeanMs" : "58.5",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2240",
+      "file" : "10-vinyl-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "36",
+      "mainThreadLagMaxMs" : "640.9",
+      "mainThreadLagMeanMs" : "503.6",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2228",
+      "file" : "10-vinyl-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "5",
+      "mainThreadLagMaxMs" : "77.2",
+      "mainThreadLagMeanMs" : "60.5",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2231",
+      "file" : "10-vinyl-klein-hell-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "75.3",
+      "mainThreadLagMeanMs" : "32.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2244",
+      "file" : "10-vinyl-klein-dunkel-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "8",
+      "mainThreadLagMaxMs" : "77.0",
+      "mainThreadLagMeanMs" : "58.0",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2233",
+      "file" : "12-kassette-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "2",
+      "mainThreadLagMaxMs" : "75.1",
+      "mainThreadLagMeanMs" : "66.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2218",
+      "file" : "12-kassette-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "84.6",
+      "mainThreadLagMeanMs" : "71.0",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2253",
+      "file" : "13-equalizer-hell-640x720.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "1742.0",
+      "mainThreadLagMeanMs" : "400.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2313",
+      "file" : "13-equalizer-dunkel-640x720.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "83.9",
+      "mainThreadLagMeanMs" : "65.9",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2261",
+      "file" : "14-metadaten-hell-780x780.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "66.7",
+      "mainThreadLagMeanMs" : "32.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2206",
+      "file" : "14-metadaten-dunkel-780x780.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.0",
+      "mainThreadLagMeanMs" : "44.1",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2202",
+      "file" : "14-metadaten-mehrfach-hell-780x780.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.1",
+      "mainThreadLagMeanMs" : "47.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2230",
+      "file" : "14-metadaten-mehrfach-dunkel-780x780.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "78.7",
+      "mainThreadLagMeanMs" : "40.7",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2265",
+      "file" : "17-einstellungen-hell-860x680.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "70.2",
+      "mainThreadLagMeanMs" : "50.2",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2244",
+      "file" : "17-einstellungen-dunkel-860x680.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.4",
+      "mainThreadLagMeanMs" : "31.1",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2214",
+      "file" : "21-alben-detailliste-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "54",
+      "mainThreadLagMaxMs" : "1323.1",
+      "mainThreadLagMeanMs" : "318.9",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2228",
+      "file" : "21-alben-detailliste-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "77.1",
+      "mainThreadLagMeanMs" : "45.5",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2225",
+      "file" : "21-alben-coverflow-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "78.2",
+      "mainThreadLagMeanMs" : "53.0",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2249",
+      "file" : "21-alben-coverflow-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "76.2",
+      "mainThreadLagMeanMs" : "37.9",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2271",
+      "file" : "21-alben-coverflow-klein-hell-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "92.0",
+      "mainThreadLagMeanMs" : "33.3",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2260",
+      "file" : "21-alben-coverflow-klein-dunkel-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "79.8",
+      "mainThreadLagMeanMs" : "52.7",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2288",
+      "file" : "30-modern-glass-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "96",
+      "mainThreadLagMaxMs" : "1562.6",
+      "mainThreadLagMeanMs" : "712.6",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2251",
+      "file" : "30-modern-glass-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "3",
+      "mainThreadLagMaxMs" : "79.0",
+      "mainThreadLagMeanMs" : "41.3",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2252",
+      "file" : "30-modern-glass-klein-hell-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "75.5",
+      "mainThreadLagMeanMs" : "34.0",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2211",
+      "file" : "30-modern-glass-klein-dunkel-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "2",
+      "mainThreadLagMaxMs" : "76.1",
+      "mainThreadLagMeanMs" : "51.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2277",
+      "file" : "31-aurora-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "34",
+      "mainThreadLagMaxMs" : "83.8",
+      "mainThreadLagMeanMs" : "63.5",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2238",
+      "file" : "31-aurora-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "11",
+      "mainThreadLagMaxMs" : "93.7",
+      "mainThreadLagMeanMs" : "44.7",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2265",
+      "file" : "32-studio-reel-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "45",
+      "mainThreadLagMaxMs" : "1226.5",
+      "mainThreadLagMeanMs" : "176.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2247",
+      "file" : "32-studio-reel-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "76.0",
+      "mainThreadLagMeanMs" : "38.9",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2258",
+      "file" : "34-mini-gross-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "49",
+      "mainThreadLagMaxMs" : "319.3",
+      "mainThreadLagMeanMs" : "90.3",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2206",
+      "file" : "34-mini-gross-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "74.0",
+      "mainThreadLagMeanMs" : "13.2",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2283",
+      "file" : "40-einstellungen-equalizer-hell-860x680.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.0",
+      "mainThreadLagMeanMs" : "24.5",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2244",
+      "file" : "40-einstellungen-equalizer-dunkel-860x680.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.8",
+      "mainThreadLagMeanMs" : "51.7",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2276",
+      "file" : "35-popover-tonhoehe-hell-380x460.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.5",
+      "mainThreadLagMeanMs" : "44.8",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2254",
+      "file" : "35-popover-tonhoehe-dunkel-380x460.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "42.7",
+      "mainThreadLagMeanMs" : "12.2",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2255",
+      "file" : "13-equalizer-eigene-hell-640x720.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "69.6",
+      "mainThreadLagMeanMs" : "21.4",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2251",
+      "file" : "13-equalizer-eigene-dunkel-640x720.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "0",
+      "mainThreadLagMaxMs" : "75.2",
+      "mainThreadLagMeanMs" : "27.1",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2218",
+      "file" : "26-titel-raster-gescrollt-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "5",
+      "mainThreadLagMaxMs" : "88.8",
+      "mainThreadLagMeanMs" : "44.2",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2255",
+      "file" : "26-titel-raster-gescrollt-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "75.5",
+      "mainThreadLagMeanMs" : "24.0",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2276",
+      "file" : "27-auswahl-alben-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "6",
+      "mainThreadLagMaxMs" : "77.2",
+      "mainThreadLagMeanMs" : "67.6",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2248",
+      "file" : "27-auswahl-alben-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "80.8",
+      "mainThreadLagMeanMs" : "44.2",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2253",
+      "file" : "50-mini-riesig-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "76.2",
+      "mainThreadLagMeanMs" : "37.0",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2248",
+      "file" : "50-mini-riesig-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "75.4",
+      "mainThreadLagMeanMs" : "30.3",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2282",
+      "file" : "50-mini-riesig-schmal-hell-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "75.8",
+      "mainThreadLagMeanMs" : "28.2",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2232",
+      "file" : "50-mini-riesig-schmal-dunkel-940x660.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "81.9",
+      "mainThreadLagMeanMs" : "55.9",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2302",
+      "file" : "52-player-formatzeile-hell-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "87",
+      "mainThreadLagMaxMs" : "1491.2",
+      "mainThreadLagMeanMs" : "410.3",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2299",
+      "file" : "52-player-formatzeile-dunkel-1280x820.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "10",
+      "mainThreadLagMaxMs" : "76.4",
+      "mainThreadLagMeanMs" : "55.1",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2253",
+      "file" : "52-player-formatzeile-hochkant-hell-900x1080.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "6",
+      "mainThreadLagMaxMs" : "76.2",
+      "mainThreadLagMeanMs" : "61.5",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2239",
+      "file" : "52-player-formatzeile-hochkant-dunkel-900x1080.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "5",
+      "mainThreadLagMaxMs" : "75.5",
+      "mainThreadLagMeanMs" : "60.5",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2214",
+      "file" : "53-equalizer-fenster-pop-hell-640x720.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "60.6",
+      "mainThreadLagMeanMs" : "20.9",
+      "method" : "window-server"
+    },
+    {
+      "elapsedMs" : "2237",
+      "file" : "53-equalizer-fenster-pop-dunkel-640x720.png",
+      "glass" : "fallback",
+      "mainThreadBusyPercent" : "1",
+      "mainThreadLagMaxMs" : "64.5",
+      "mainThreadLagMeanMs" : "22.7",
+      "method" : "window-server"
+    }
+  ],
+  "interFont" : true,
+  "liquidGlass" : false,
+  "macOS" : "Version 15.8.3 (Build 24H241)",
+  "screen" : "1024x768 @1.0x, sichtbar 1024x684"
+}

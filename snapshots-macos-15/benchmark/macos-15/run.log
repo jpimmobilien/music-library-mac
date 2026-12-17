@@ -1,0 +1,183 @@
+[Wächter] Hauptthread reagiert seit über 6 s nicht – Aufnahme haenger-1.txt
+[Messlauf]    0.2 s  Index aufbauen (10000 Titel): Ø 238.3 ms, p95 238.3 ms
+[Messlauf]    0.9 s  Alle Listen berechnen (Hintergrund): Ø 692.6 ms, p95 692.6 ms
+[Messlauf]    3.8 s  Suche berechnen (Hintergrund): Ø 562.1 ms, p95 639.7 ms
+[Messlauf]    4.2 s  Alle Listen nach „Hinzugefügt“ (Hintergrund): Ø 484.5 ms, p95 484.5 ms
+[Messlauf]    4.3 s  Abschnitte „Hinzugefügt“ (Titel + Alben): Ø 1.6 ms, p95 1.9 ms
+[Messlauf]    4.3 s  Abschnitte „Hinzugefügt“ ohne Zwischenspeicher: Ø 16.0 ms, p95 18.6 ms
+[Messlauf]    5.0 s  Bearbeiten 60 s: Equalizer + Begrenzer: Ø 591.6 ms, p95 591.6 ms
+[Messlauf]    5.8 s  Bearbeiten 60 s: Tempo 1,1 + 432 Hz: Ø 765.3 ms, p95 765.3 ms
+[Messlauf]    6.2 s  Bearbeiten 60 s: Auto-Tune: Ø 451.0 ms, p95 451.0 ms
+[Messlauf]    6.3 s  Bearbeiten 60 s: Lautheit messen: Ø 88.7 ms, p95 88.7 ms
+[Messlauf]   21.7 s  Bereich wechseln: Ø 416.8 ms, p95 894.5 ms
+[Messlauf]   22.7 s  Titel: Ansicht „Raster“ öffnen: Ø 158.4 ms, p95 158.4 ms
+[Messlauf]   30.1 s  Titel · Raster: Scrollschritt: Ø 41.2 ms, p95 75.2 ms
+[Messlauf]   30.5 s  Titel: Ansicht „Kompaktes Raster“ öffnen: Ø 384.8 ms, p95 384.8 ms
+[Messlauf]   46.5 s  Titel · Kompaktes Raster: Scrollschritt: Ø 136.8 ms, p95 240.7 ms
+[Messlauf]   46.9 s  Titel: Ansicht „Liste“ öffnen: Ø 404.8 ms, p95 404.8 ms
+[Messlauf]   54.7 s  Titel · Liste: Scrollschritt: Ø 49.1 ms, p95 78.0 ms
+[Messlauf]   55.5 s  Titel: Ansicht „Detailliste“ öffnen: Ø 784.9 ms, p95 784.9 ms
+[Messlauf]   67.1 s  Titel · Detailliste: Scrollschritt: Ø 65.2 ms, p95 88.9 ms
+[Messlauf]   67.4 s  Titel: Ansicht „Cover Flow“ öffnen: Ø 351.5 ms, p95 351.5 ms
+[Messlauf]   70.0 s  Alben: Ansicht „Raster“ öffnen: Ø 1.0 ms, p95 1.0 ms
+[Messlauf]   77.7 s  Alben · Raster: Scrollschritt: Ø 41.2 ms, p95 59.8 ms
+[Messlauf]   78.0 s  Alben: Ansicht „Kompaktes Raster“ öffnen: Ø 323.7 ms, p95 323.7 ms
+[Messlauf]   88.7 s  Alben · Kompaktes Raster: Scrollschritt: Ø 82.8 ms, p95 129.5 ms
+[Messlauf]   89.4 s  Alben: Ansicht „Liste“ öffnen: Ø 705.3 ms, p95 705.3 ms
+[Messlauf]  102.0 s  Alben · Liste: Scrollschritt: Ø 105.4 ms, p95 146.9 ms
+[Messlauf]  102.5 s  Alben: Ansicht „Detailliste“ öffnen: Ø 448.7 ms, p95 448.7 ms
+[Messlauf]  113.4 s  Alben · Detailliste: Scrollschritt: Ø 53.7 ms, p95 74.2 ms
+[Messlauf]  113.8 s  Alben: Ansicht „Cover Flow“ öffnen: Ø 348.9 ms, p95 348.9 ms
+[Messlauf]  116.6 s  Interpreten: Ansicht „Raster“ öffnen: Ø 199.5 ms, p95 199.5 ms
+[Messlauf]  124.6 s  Interpreten · Raster: Scrollschritt: Ø 45.8 ms, p95 73.2 ms
+[Messlauf]  125.5 s  Interpreten: Ansicht „Kompaktes Raster“ öffnen: Ø 880.1 ms, p95 880.1 ms
+[Messlauf]  137.9 s  Interpreten · Kompaktes Raster: Scrollschritt: Ø 100.5 ms, p95 148.4 ms
+[Messlauf]  138.3 s  Interpreten: Ansicht „Liste“ öffnen: Ø 327.9 ms, p95 327.9 ms
+[Messlauf]  150.5 s  Interpreten · Liste: Scrollschritt: Ø 69.3 ms, p95 101.5 ms
+[Messlauf]  150.8 s  Interpreten: Ansicht „Detailliste“ öffnen: Ø 273.3 ms, p95 273.3 ms
+[Messlauf]  160.6 s  Interpreten · Detailliste: Scrollschritt: Ø 38.7 ms, p95 51.9 ms
+[Messlauf]  160.8 s  Interpreten: Ansicht „Cover Flow“ öffnen: Ø 209.0 ms, p95 209.0 ms
+[Messlauf]  163.5 s  Genres: Ansicht „Raster“ öffnen: Ø 0.5 ms, p95 0.5 ms
+[Messlauf]  169.2 s  Genres · Raster: Scrollschritt: Ø 0.6 ms, p95 0.8 ms
+[Messlauf]  169.4 s  Genres: Ansicht „Kompaktes Raster“ öffnen: Ø 253.5 ms, p95 253.5 ms
+[Messlauf]  170.9 s  Genres: Ansicht „Liste“ öffnen: Ø 168.0 ms, p95 168.0 ms
+[Messlauf]  172.4 s  Genres: Ansicht „Detailliste“ öffnen: Ø 241.0 ms, p95 241.0 ms
+[Messlauf]  178.8 s  Genres · Detailliste: Scrollschritt: Ø 0.4 ms, p95 0.6 ms
+[Messlauf]  179.0 s  Genres: Ansicht „Cover Flow“ öffnen: Ø 208.6 ms, p95 208.6 ms
+[Messlauf]  190.5 s  Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  190.5 s  Titel · Liste · Hinzugefügt: Scrollschritt: Ø 62.3 ms, p95 99.0 ms
+[Messlauf]  200.9 s  Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  200.9 s  Titel · Raster · Hinzugefügt: Scrollschritt: Ø 57.5 ms, p95 100.1 ms
+[Messlauf]  210.7 s  Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  210.7 s  Alben · Raster · Hinzugefügt: Scrollschritt: Ø 40.9 ms, p95 67.5 ms
+[Messlauf]  225.6 s  Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  225.6 s  Alben · Liste · Hinzugefügt: Scrollschritt: Ø 110.8 ms, p95 154.3 ms
+[Messlauf]  239.1 s  Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  239.1 s  Alben · Detailliste · Hinzugefügt: Scrollschritt: Ø 63.2 ms, p95 95.0 ms
+[Messlauf]  245.5 s  Scrollposition: Album öffnen und zurück – Abweichung [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  250.7 s  Scrollposition: Titel → Album öffnen → zurück – Abweichung [pt]: Ø 0.0 ms, p95 0.0 ms
+[Messlauf]  256.7 s  Scrollposition nach Fenstergröße: Abstand oberster Eintrag [Einträge]: Ø 2.0 ms, p95 2.0 ms
+[Messlauf]  261.4 s  Suche tippen (je Taste, Hauptthread): Ø 12.1 ms, p95 44.9 ms
+[Messlauf]  261.9 s  Suche: Ergebnis sichtbar nach letzter Taste: Ø 636.8 ms, p95 636.8 ms
+[Messlauf]  261.9 s  Suche: Ergebnis zeichnen (Hauptthread): Ø 0.1 ms, p95 0.1 ms
+[Messlauf]  278.1 s  Player öffnen/schließen (alle Designs): Ø 139.8 ms, p95 241.4 ms
+[Messlauf]  282.1 s  Leerlauf mit Wiedergabe: Verspätung je Bild: Ø 59.1 ms, p95 115.0 ms
+[Messlauf]  286.2 s  Leerlauf mit Wiedergabe: Hauptthread belegt [%]: Ø 9.3 ms, p95 9.3 ms
+[Messlauf]  286.2 s  Leerlauf mit Wiedergabe: Prozess-CPU [%]: Ø 9.6 ms, p95 9.6 ms
+[Messlauf]  291.8 s  Großer Player (Vinyl) läuft: Hauptthread belegt [%]: Ø 9.0 ms, p95 9.0 ms
+[Messlauf]  291.8 s  Großer Player (Vinyl) läuft: Prozess-CPU [%]: Ø 9.3 ms, p95 9.3 ms
+[Messlauf]  293.3 s  Visualizer einschalten (Fenster): Ø 563.6 ms, p95 563.6 ms
+[Messlauf]  299.0 s  Visualizer Spectrum Glass (großes Fenster): Hauptthread belegt [%]: Ø 19.4 ms, p95 19.4 ms
+[Messlauf]  299.0 s  Visualizer Spectrum Glass (großes Fenster): Prozess-CPU [%]: Ø 23.4 ms, p95 23.4 ms
+[Messlauf]  299.0 s  Visualizer Spectrum Glass (großes Fenster): GPU je Bild [ms]: Ø 3.3 ms, p95 3.3 ms
+[Messlauf]  303.4 s  Visualizer Liquid Waves (großes Fenster): Hauptthread belegt [%]: Ø 20.9 ms, p95 20.9 ms
+[Messlauf]  303.5 s  Visualizer Liquid Waves (großes Fenster): Prozess-CPU [%]: Ø 26.4 ms, p95 26.4 ms
+[Messlauf]  303.5 s  Visualizer Liquid Waves (großes Fenster): GPU je Bild [ms]: Ø 4.5 ms, p95 4.5 ms
+[Messlauf]  307.8 s  Visualizer Neon Pulse (großes Fenster): Hauptthread belegt [%]: Ø 20.6 ms, p95 20.6 ms
+[Messlauf]  307.8 s  Visualizer Neon Pulse (großes Fenster): Prozess-CPU [%]: Ø 25.4 ms, p95 25.4 ms
+[Messlauf]  307.8 s  Visualizer Neon Pulse (großes Fenster): GPU je Bild [ms]: Ø 9.4 ms, p95 9.4 ms
+[Messlauf]  312.4 s  Visualizer Orbital Sound (großes Fenster): Hauptthread belegt [%]: Ø 18.5 ms, p95 18.5 ms
+[Messlauf]  312.4 s  Visualizer Orbital Sound (großes Fenster): Prozess-CPU [%]: Ø 22.8 ms, p95 22.8 ms
+[Messlauf]  312.4 s  Visualizer Orbital Sound (großes Fenster): GPU je Bild [ms]: Ø 7.1 ms, p95 7.1 ms
+[Messlauf]  316.9 s  Visualizer Prism Dimension (großes Fenster): Hauptthread belegt [%]: Ø 18.9 ms, p95 18.9 ms
+[Messlauf]  316.9 s  Visualizer Prism Dimension (großes Fenster): Prozess-CPU [%]: Ø 24.0 ms, p95 24.0 ms
+[Messlauf]  316.9 s  Visualizer Prism Dimension (großes Fenster): GPU je Bild [ms]: Ø 6.4 ms, p95 6.4 ms
+[Messlauf]  321.2 s  Visualizer Prism Dimension (Standardfenster): Prozess-CPU [%]: Ø 26.7 ms, p95 26.7 ms
+[Messlauf]  321.2 s  Visualizer ausschalten: Ø 45.2 ms, p95 45.2 ms
+[Messlauf]  325.3 s  Nach dem Ausschalten: Prozess-CPU [%]: Ø 10.0 ms, p95 10.0 ms
+Music Library – Messlauf mit 10000 Titeln
+Version 15.8.3 (Build 24H241) · arm64 · Apple M1 (Virtual)
+Systemeinstellung „Bewegung reduzieren“: an (für die Messung übergangen – Animationen laufen)
+
+Messung                                                     Mittel     p95     Max   (ms bzw. %)
+Index aufbauen (10000 Titel)                                 238.3    238.3    238.3
+Alle Listen berechnen (Hintergrund)                          692.6    692.6    692.6
+Suche berechnen (Hintergrund)                                562.1    639.7    639.7
+Alle Listen nach „Hinzugefügt“ (Hintergrund)                 484.5    484.5    484.5
+Abschnitte „Hinzugefügt“ (Titel + Alben)                       1.6      1.9      1.9
+Abschnitte „Hinzugefügt“ ohne Zwischenspeicher                16.0     18.6     18.6
+Bearbeiten 60 s: Equalizer + Begrenzer                       591.6    591.6    591.6
+Bearbeiten 60 s: Tempo 1,1 + 432 Hz                          765.3    765.3    765.3
+Bearbeiten 60 s: Auto-Tune                                   451.0    451.0    451.0
+Bearbeiten 60 s: Lautheit messen                              88.7     88.7     88.7
+Bereich wechseln                                             416.8    894.5    894.5
+Titel: Ansicht „Raster“ öffnen                               158.4    158.4    158.4
+Titel · Raster: Scrollschritt                                 41.2     75.2    102.0
+Titel: Ansicht „Kompaktes Raster“ öffnen                     384.8    384.8    384.8
+Titel · Kompaktes Raster: Scrollschritt                      136.8    240.7    377.9
+Titel: Ansicht „Liste“ öffnen                                404.8    404.8    404.8
+Titel · Liste: Scrollschritt                                  49.1     78.0     84.4
+Titel: Ansicht „Detailliste“ öffnen                          784.9    784.9    784.9
+Titel · Detailliste: Scrollschritt                            65.2     88.9    125.2
+Titel: Ansicht „Cover Flow“ öffnen                           351.5    351.5    351.5
+Alben: Ansicht „Raster“ öffnen                                 1.0      1.0      1.0
+Alben · Raster: Scrollschritt                                 41.2     59.8     87.3
+Alben: Ansicht „Kompaktes Raster“ öffnen                     323.7    323.7    323.7
+Alben · Kompaktes Raster: Scrollschritt                       82.8    129.5    157.3
+Alben: Ansicht „Liste“ öffnen                                705.3    705.3    705.3
+Alben · Liste: Scrollschritt                                 105.4    146.9    252.9
+Alben: Ansicht „Detailliste“ öffnen                          448.7    448.7    448.7
+Alben · Detailliste: Scrollschritt                            53.7     74.2     77.6
+Alben: Ansicht „Cover Flow“ öffnen                           348.9    348.9    348.9
+Interpreten: Ansicht „Raster“ öffnen                         199.5    199.5    199.5
+Interpreten · Raster: Scrollschritt                           45.8     73.2     86.6
+Interpreten: Ansicht „Kompaktes Raster“ öffnen               880.1    880.1    880.1
+Interpreten · Kompaktes Raster: Scrollschritt                100.5    148.4    186.9
+Interpreten: Ansicht „Liste“ öffnen                          327.9    327.9    327.9
+Interpreten · Liste: Scrollschritt                            69.3    101.5    132.9
+Interpreten: Ansicht „Detailliste“ öffnen                    273.3    273.3    273.3
+Interpreten · Detailliste: Scrollschritt                      38.7     51.9     59.9
+Interpreten: Ansicht „Cover Flow“ öffnen                     209.0    209.0    209.0
+Genres: Ansicht „Raster“ öffnen                                0.5      0.5      0.5
+Genres · Raster: Scrollschritt                                 0.6      0.8     12.0
+Genres: Ansicht „Kompaktes Raster“ öffnen                    253.5    253.5    253.5
+Genres: Ansicht „Liste“ öffnen                               168.0    168.0    168.0
+Genres: Ansicht „Detailliste“ öffnen                         241.0    241.0    241.0
+Genres · Detailliste: Scrollschritt                            0.4      0.6      0.9
+Genres: Ansicht „Cover Flow“ öffnen                          208.6    208.6    208.6
+Titel · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Titel · Liste · Hinzugefügt: Scrollschritt                    62.3     99.0    135.7
+Titel · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Titel · Raster · Hinzugefügt: Scrollschritt                   57.5    100.1    114.0
+Alben · Raster · Hinzugefügt: Inhaltshöhe schwankt [pt]        0.0      0.0      0.0
+Alben · Raster · Hinzugefügt: Scrollschritt                   40.9     67.5     71.6
+Alben · Liste · Hinzugefügt: Inhaltshöhe schwankt [pt]         0.0      0.0      0.0
+Alben · Liste · Hinzugefügt: Scrollschritt                   110.8    154.3    198.7
+Alben · Detailliste · Hinzugefügt: Inhaltshöhe schwankt [p     0.0      0.0      0.0
+Alben · Detailliste · Hinzugefügt: Scrollschritt              63.2     95.0    128.7
+Scrollposition: Album öffnen und zurück – Abweichung [pt]      0.0      0.0      0.0
+Scrollposition: Titel → Album öffnen → zurück – Abweichung     0.0      0.0      0.0
+Scrollposition nach Fenstergröße: Abstand oberster Eintrag     2.0      2.0      2.0
+Suche tippen (je Taste, Hauptthread)                          12.1     44.9     44.9
+Suche: Ergebnis sichtbar nach letzter Taste                  636.8    636.8    636.8
+Suche: Ergebnis zeichnen (Hauptthread)                         0.1      0.1      0.1
+Player öffnen/schließen (alle Designs)                       139.8    241.4    241.4
+Leerlauf mit Wiedergabe: Verspätung je Bild                   59.1    115.0    115.9
+Leerlauf mit Wiedergabe: Hauptthread belegt [%]                9.3      9.3      9.3
+Leerlauf mit Wiedergabe: Prozess-CPU [%]                       9.6      9.6      9.6
+Großer Player (Vinyl) läuft: Hauptthread belegt [%]            9.0      9.0      9.0
+Großer Player (Vinyl) läuft: Prozess-CPU [%]                   9.3      9.3      9.3
+Visualizer einschalten (Fenster)                             563.6    563.6    563.6
+Visualizer Spectrum Glass (großes Fenster): Hauptthread be    19.4     19.4     19.4
+Visualizer Spectrum Glass (großes Fenster): Prozess-CPU [%    23.4     23.4     23.4
+Visualizer Spectrum Glass (großes Fenster): GPU je Bild [m     3.3      3.3      3.3
+Visualizer Liquid Waves (großes Fenster): Hauptthread bele    20.9     20.9     20.9
+Visualizer Liquid Waves (großes Fenster): Prozess-CPU [%]     26.4     26.4     26.4
+Visualizer Liquid Waves (großes Fenster): GPU je Bild [ms]     4.5      4.5      4.5
+Visualizer Neon Pulse (großes Fenster): Hauptthread belegt    20.6     20.6     20.6
+Visualizer Neon Pulse (großes Fenster): Prozess-CPU [%]       25.4     25.4     25.4
+Visualizer Neon Pulse (großes Fenster): GPU je Bild [ms]       9.4      9.4      9.4
+Visualizer Orbital Sound (großes Fenster): Hauptthread bel    18.5     18.5     18.5
+Visualizer Orbital Sound (großes Fenster): Prozess-CPU [%]    22.8     22.8     22.8
+Visualizer Orbital Sound (großes Fenster): GPU je Bild [ms     7.1      7.1      7.1
+Visualizer Prism Dimension (großes Fenster): Hauptthread b    18.9     18.9     18.9
+Visualizer Prism Dimension (großes Fenster): Prozess-CPU [    24.0     24.0     24.0
+Visualizer Prism Dimension (großes Fenster): GPU je Bild [     6.4      6.4      6.4
+Visualizer Prism Dimension (Standardfenster): Prozess-CPU     26.7     26.7     26.7
+Visualizer ausschalten                                        45.2     45.2     45.2
+Nach dem Ausschalten: Prozess-CPU [%]                         10.0     10.0     10.0
+
+Hinweise:
+- Genres/Kompaktes Raster: keine Scrollfläche gefunden
+- Genres/Liste: keine Scrollfläche gefunden
+
