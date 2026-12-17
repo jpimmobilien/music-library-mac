@@ -138,6 +138,8 @@ log "  Stand alte Version: $(sqlite3 "$DB" 'SELECT count(*) FROM tracks') Titel,
 
 # --- 3. Version 2.1 ---------------------------------------------------------------------------------
 log ""
+# Kannte schon die alte Version die Tabellen der Ausschlüsse (ab 2.7)? Dann legt die neue keine Sicherung an.
+OLD_HAS_V27=$(sqlite3 "$DB" "SELECT count(*) FROM sqlite_master WHERE name IN ('shuffle_excluded_tracks','shuffle_excluded_albums')" 2>/dev/null)
 log "== Neue Version: erster Start mit den Daten der alten Version"
 start_app "$NEW" "v21-erststart"
 if wait_for 180 "SELECT count(*) FROM tracks WHERE dateAddedSource = 0" 0; then log "  ✓ Hinzufügedatum für alle Titel bestimmt"; else log "  ✗ Hinzufügedatum nicht bestimmt"; FAIL=1; fi
@@ -201,7 +203,9 @@ if [ "$(sqlite3 "$DB" "SELECT count(*) FROM sqlite_master WHERE name IN ('shuffl
     V27=1
     BK="$SUPPORT/Library-vor-2.7.sqlite"
     BEFORE_TRACKS=$("${PY[@]}" -c "import json,sys;print(len(json.load(open(sys.argv[1]))['tracks']))" "$OUT/stand-v20.json")
-    if [ -f "$BK" ] && [ "$(sqlite3 "$BK" 'PRAGMA integrity_check')" = "ok" ] \
+    if [ "$OLD_HAS_V27" = "2" ]; then
+        log "  ✓ Datenbank schon auf dem Stand von 2.7 – keine Ergänzung, keine Sicherung nötig"
+    elif [ -f "$BK" ] && [ "$(sqlite3 "$BK" 'PRAGMA integrity_check')" = "ok" ] \
         && [ "$(sqlite3 "$BK" "SELECT count(*) FROM sqlite_master WHERE name LIKE 'shuffle_excluded_%'")" = "0" ] \
         && [ "$(sqlite3 "$BK" 'SELECT count(*) FROM tracks')" = "$BEFORE_TRACKS" ]; then
         log "  ✓ Sicherung Library-vor-2.7.sqlite angelegt (Stand der alten Version: $BEFORE_TRACKS Titel, ohne die neuen Tabellen, integrity_check ok)"

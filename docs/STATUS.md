@@ -1,5 +1,20 @@
 # Prüfstand – was gebaut und getestet ist (ehrlich)
 
+## Version 2.8.0 (17.12.2026, Build-Lauf 49817904373 (Lauf 44), Commit `b337681`) – Mehrfach-Schnitt und Music Visualizer
+
+| Stufe | Ergebnis |
+|---|---|
+| Tests | ✅ 767 Tests, 0 Fehler auf macOS 26 Apple Silicon (10 übersprungen wie in 2.7) und macOS 15 Intel (13 übersprungen: zusätzlich drei ffmpeg-Prüfungen, weil `brew install ffmpeg` auf dem Intel-Abbild hing und jetzt nach 12 Minuten abgebrochen wird); neu 64 Tests: Schnittliste und Übergänge (27, auch unter Linux), Schnitt-Export in WAV/FLAC/AIFF/MP3/M4A (Länge auf das Sample, verlustfrei bitgleich außerhalb der Übergänge, kein Knacken, Metadaten, Abbruch), Bedienlogik im Studio (Markieren, Entfernen, Behalten, Wiederherstellen, Rückgängig, Entwürfe fortsetzen/verwerfen, Ersetzen mit Längenprüfung), Visualizer-Analyse (10), Visualizer in der App (Darstellungen, Theme-Wechsel, echter Pegelabgriff mit Bass/Höhen/Pause, alle fünf Shader übersetzt, sichtbar, unterscheidbar, hell/dunkel, reagieren auf Musik) |
+| Übersetzen | ✅ Xcode 26 (Apple Silicon, Universal-Build) und Xcode 16 (Intel) |
+| Metal auf den Prüfrechnern | „Apple Paravirtual device“ auf macOS 26 Apple Silicon, macOS 26 Intel und macOS 15 Intel – Shader-Tests laufen überall |
+| Vorschaubilder | neu `64-schnitt-*` (mehrere Bereiche, Hinzufügen, Zoom, schmal, Speichern, Bestätigen) und `90–93-visualizer-*` (fünf Themes hell/dunkel, erweitert, mit Warteschlange, klein, Vollbild, Auswahl, Player-Leiste) – angesehen; Aurora Flow und Orbital Sound im hellen Modus danach kräftiger gestaltet |
+| DMG | ✅ SHA-256 `0f46c3b157a4ef1ed2b059083ebed6adfa63e8b4d5d0f82963495d4e38ce45e3`, 22,3 MB, Version 2.8.0 (Build 44), `x86_64 arm64`, macOS 13 oder neuer, Signatur vorhanden, Shader-Quelltext und neue Texte im Programm – geprüft durch Entpacken der DMG |
+| Starttest | ✅ macOS 15 Apple Silicon (nativ) und Intel-Code über Rosetta (Apple-Silicon-Rechner erst im dritten Anlauf verfügbar) |
+| Messlauf Visualizer (Apple Silicon macOS 26, virtuell, erweitert) | GPU je Bild 3,2–5,3 ms je nach Theme · Prozess-CPU 30–34 % gegenüber 21–23 % ohne Visualizer (großer Vinyl-Player zum Vergleich 35 %) · Einschalten 0,4 s (bis die Fläche steht), Ausschalten 14 ms |
+| Abnahme | ✅ (Lauf 49993847520) Apple Silicon und Intel macOS 26: Installation aus der DMG, Version 2.8.0, Aktualisierung 2.7.0 → 2.8.0 → 2.7.0 ohne Befund an den Daten (Titel, Favoriten, Playlist, Bewertungen, Zähler, Wiedergabeposition, Ausschlüsse; 2.7 öffnet die Datenbank weiterhin). Die Prüfung meldete „Sicherung Library-vor-2.7.sqlite fehlt“ – richtig so, weil die Datenbank schon auf dem Stand von 2.7 ist; `upgrade_test.sh` prüft die Sicherung jetzt nur noch beim Sprung von vor 2.7 · 377 Vorschaubilder auf Apple Silicon · Rosetta macOS 26: Installation und Start · Intel macOS 15 (virtuell): Installation ✅, Start scheitert wie bei jeder Version (auch 2.7) am Metal-Fehler der virtuellen Maschine |
+| Vergleichsmessung 2.7.0 ↔ 2.8.0 | Scrollschritte und Leerlauf innerhalb der Streuung gleich. Bereich wechseln Apple Silicon 454/330 ms → 821/379 ms (Runde 1 langsamer, Runde 2 fast gleich), Intel 1023/1116 → 924/1265 ms. Suche tippen auf Intel in beiden Runden langsamer (Ø 96/71 → 204/278 ms je Taste), auf Apple Silicon nicht (12/49 → 30/18). Im Code keine Ursache gefunden (die neuen Tasten werden erst nach der Textfeld-Prüfung ausgewertet, der ausgeschaltete Visualizer rechnet nichts); dieselbe Version streut auf den virtuellen Rechnern bis ±50 % |
+| Nicht geprüft | Bedienung von Hand (Checkliste in [V2_8_AENDERUNGEN.md](V2_8_AENDERUNGEN.md)), Klang der Übergänge über Lautsprecher, Flüssigkeit des Visualizers auf echter Grafik, macOS 13/14 |
+
 ## Version 2.7.0 (09.12.2026, Build-Lauf 48389271140 (Lauf 41), Commit `e83de07`) – Scrollposition, ruhiges Scrollen, Zufall mit Ausschlüssen, Cover-Fehler
 
 | Stufe | Ergebnis |
