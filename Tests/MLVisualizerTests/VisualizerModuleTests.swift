@@ -83,6 +83,12 @@ final class VisualizerModuleTests: XCTestCase {
         let ctx = CGContext(data: &data, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return stride(from: 0, to: data.count, by: 4).map { 0.2126 * Double(data[$0]) + 0.7152 * Double(data[$0 + 1]) + 0.0722 * Double(data[$0 + 2]) }
+        var out: [Double] = []
+        out.reserveCapacity(image.width * image.height)
+        for i in stride(from: 0, to: data.count, by: 4) {
+            let r = Double(data[i]), g = Double(data[i + 1]), b = Double(data[i + 2])
+            out.append(0.2126 * r + 0.7152 * g + 0.0722 * b)
+        }
+        return out
     }
 }
