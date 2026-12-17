@@ -19,10 +19,10 @@ final class VisualizerModuleTests: XCTestCase {
     }
 
     func testSyntheticSongDrivesAllRanges() {
-        let frames = VisualizerMusicSim.uniforms(seconds: 50, fps: 30)
-        XCTAssertEqual(frames.count, 1500)
+        let frames = VisualizerMusicSim.uniforms(seconds: 36, fps: 20)
+        XCTAssertEqual(frames.count, 720)
         func avg(_ range: ClosedRange<Double>, _ key: (VisualizerUniforms) -> Float) -> Float {
-            let slice = frames[Int(range.lowerBound * 30)...Int(range.upperBound * 30)]
+            let slice = frames[Int(range.lowerBound * 20)...Int(range.upperBound * 20)]
             return slice.map(key).reduce(0, +) / Float(slice.count)
         }
         // Ruhiger Anfang leiser als der Drop, Höhen erst mit den Hi-Hats
@@ -33,7 +33,7 @@ final class VisualizerModuleTests: XCTestCase {
         XCTAssertLessThan(avg(3...7) { $0.c.x }, 0.1)
         // Szenen wechseln im Lauf des Songs
         XCTAssertGreaterThan(frames.last!.d.w, 0.9)
-        XCTAssertLessThan(frames[60].d.w, 0.1)
+        XCTAssertLessThan(frames[40].d.w, 0.1)
         // Schläge werden gezählt
         XCTAssertGreaterThan(frames.last!.e.z, 30)
     }

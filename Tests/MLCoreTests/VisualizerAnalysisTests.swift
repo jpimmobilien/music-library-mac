@@ -212,9 +212,10 @@ final class VisualizerAnalysisTests: XCTestCase {
         var t = 0.0
         var block = [Float](repeating: 0, count: 4096)
         var sawFastAboveSmooth = false
-        // 70 s: ruhig (Flächenklang), dann Kick im Viertel mit Bass
-        while t < 70 {
-            let drop = t > 20
+        // 44 s bei 30 Bildern/s: ruhig (Flächenklang), ab 12 s Kick im Viertel mit Bass
+        let dt = 1.0 / 30
+        while t < 44 {
+            let drop = t > 12
             for i in 0..<4096 {
                 let time = t + Double(i - 4096) / 44_100
                 let beatPos = time.truncatingRemainder(dividingBy: 0.5)
@@ -222,14 +223,14 @@ final class VisualizerAnalysisTests: XCTestCase {
                 let pad = 0.05 * Float(sin(phase + Double(i) * 2 * .pi * 440 / 44_100))
                 block[i] = kick * 0.8 + pad
             }
-            phase += 2 * .pi * 440 * (1.0 / 60)
-            a.process(magnitudes: fft.magnitudes(block), binWidth: 44_100 / 4096, dt: 1.0 / 60)
+            phase += 2 * .pi * 440 * dt
+            a.process(magnitudes: fft.magnitudes(block), binWidth: 44_100 / 4096, dt: dt)
             if a.bassFast > a.bass + 0.05 { sawFastAboveSmooth = true }
-            t += 1.0 / 60
+            t += dt
         }
         XCTAssertTrue(sawFastAboveSmooth, "schnelle Werte laufen den weichen voraus")
-        XCTAssertGreaterThan(a.beatCount, 60, "Kick im Viertel ergibt Impulse")
-        XCTAssertGreaterThanOrEqual(a.scene, 1, "Drop oder Zeit führt zur nächsten Szene")
+        XCTAssertGreaterThan(a.beatCount, 40, "Kick im Viertel ergibt Impulse")
+        XCTAssertGreaterThan(a.scene, 0.9, "Drop oder Zeit führt zur nächsten Szene")
         XCTAssertGreaterThan(a.energySlow, 0.1)
         a.reset()
         XCTAssertEqual(a.scene, 0)

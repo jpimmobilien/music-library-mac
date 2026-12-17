@@ -208,7 +208,8 @@ jobs:
   intel:
     name: Intel · macOS 15 (Tests)
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    # 2.8.1: mehr Tests (Visualizer-Modul) und ein Modul mehr zu bauen – 60 Minuten reichten knapp nicht mehr
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
       - name: Werkzeuge
